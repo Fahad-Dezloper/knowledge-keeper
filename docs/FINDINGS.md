@@ -1,4 +1,4 @@
-# Findings: the three riskiest assumptions
+# Findings: the riskiest assumptions
 
 Measured on Dec 21, 2026 (IST) on one Mac. These results hold for these versions and this kind of sign-in only.
 
@@ -14,6 +14,7 @@ Measured on Dec 21, 2026 (IST) on one Mac. These results hold for these versions
 | 1. Does Tirion run inside Omega's `LocalSandbox` with its saved sign-in? | **Yes, with conditions.** It needs read access to the macOS Keychain folder, and Tirion's own shell sandbox does not work there |
 | 2. Does `--session-id <our id> --resume-existing` accept our id and continue after a kill? | **Yes.** Our id is an alias; Tirion still reports its own `sess_` id |
 | 3. Does an Omega workflow resume after SIGKILL without repeating finished steps? | **Yes** |
+| 4. When Omega times out or cancels a Tirion call, do its Claude processes stop too? | **Yes**, within half a second, because Tirion stops them itself |
 
 ## What this changes for the crew
 
@@ -115,9 +116,26 @@ The saved checkpoint said `next: step_3`. No model is used, and the same check r
 
 Omega warns `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT`: without a tool journal, the step that was running starts again. SPEC section 4 expects that, and it is why each outside action must check the real world first. The spike covers a killed process, not a power cut.
 
+## Spike 4: timeout and cancel
+
+`npm run spike:4` stops a real Tirion in the middle of its work in four ways. It lists the processes it saw that are still alive at three points: when Omega reports the end, 10 seconds later, and after `sandbox.dispose()`. The first two matter most, because `dispose()` hunts for leftovers itself and would hide a problem.
+
+| How it was stopped | Omega reported | After | Still alive, at all three points |
+|---|---|---|---|
+| Omega's 12-second timeout | `timed_out` | 429 ms | None |
+| `supervisor.cancel()` while writing files | `cancelled` | 261 ms | None |
+| `supervisor.cancel()` while a shell command ran | `cancelled` | 258 ms | None |
+| SIGKILL of Tirion alone while writing files | `failed` | 7 ms | None |
+
+No file appeared after the reported end. An earlier run of the first two cases gave the same answer (372 and 248 ms).
+
+- Omega signals only Tirion's process group, and the Claude processes are in other groups. They stop because Tirion shuts them down when it gets SIGTERM. It then writes a complete result file with exit code 143 and `exit_classification: "cancelled"`.
+- The last case is what Omega does 1.5 seconds later if Tirion ignores SIGTERM. The Claude processes then ended by themselves, and no result file was written. This was run once, without a shell command in progress.
+- **The process registry is still needed**, for the case in spike 2 where only the crew dies. It also checks after every timeout, so the crew does not depend on Tirion cleaning up.
+- A marker variable set by us is visible on `tirion` only. Claude processes and shell commands did not show it. So the registry must also record the process tree while Tirion runs.
+
 ## Not tested
 
-- Whether Omega's own timeout or cancel stops the Claude processes too. It signals Tirion's process group, and they are in other groups. This matters for the 20-minute cap.
 - A sign-in that expires during the night. Keychain writes are blocked, so a refreshed sign-in might not be saved.
 - Tirion running the target's tests, real time and cost per item, and any other machine.
 

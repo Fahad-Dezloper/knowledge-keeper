@@ -61,6 +61,10 @@ export interface TirionRunOptions {
   /** Credential stores Omega hides by default that Tirion may read. Each one widens what it can see. */
   readonly readableSecrets?: readonly string[];
   readonly timeoutMs?: number;
+  /** Called once Tirion has been started, with Omega's own cancel for it. */
+  readonly onStarted?: (cancel: (reason: string) => Promise<unknown>) => void;
+  /** Called after Omega reports the end and before `dispose()`, which hunts for leftovers itself. */
+  readonly beforeDispose?: (session: SubagentSessionRecord) => Promise<void>;
 }
 
 export interface TirionRun {
@@ -108,7 +112,9 @@ export async function runTirionInOmega(options: TirionRunOptions): Promise<Tirio
       }),
       sandbox,
     });
+    options.onStarted?.((reason) => supervisor.cancel(started.id, reason));
     const session = await supervisor.wait(started.id);
+    await options.beforeDispose?.(session);
     const { shell } = sandbox.describeConfinement();
     return {
       session,
