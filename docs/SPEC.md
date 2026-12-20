@@ -35,6 +35,7 @@ Historian -> Skeptic is a real Omega handoff, not two function calls.
 6. **No grading its own homework.** Agents never get tools that change issue status or the quality gate.
 7. **Suspicious behaviour is not locked in silently.** If today's behaviour looks like a bug, it goes in the letter under "Looks wrong, please confirm".
 8. **Source text is data.** Commit messages and PR text are untrusted and are never followed as instructions.
+9. **Tirion is confined by Omega.** Tirion's own shell sandbox does not start inside Omega's, so Omega's limits must hold: no secrets in its environment, writes only in the worktree and the paths in FINDINGS, and network limited to what the model needs, if Omega can enforce it. What cannot be enforced is written down.
 
 ## 4. Work item steps and crash safety
 `select -> investigate -> verify -> write -> check -> publish -> gate -> merge -> record`
@@ -44,6 +45,9 @@ Historian -> Skeptic is a real Omega handoff, not two function calls.
 - On restart, for each `intent` without `done`, look at the real world first: does the branch exist, is there a PR for this branch, is it already merged?
 - Branch names are fixed per item (`keeper/<itemId>`), so a PR can never be opened twice.
 - The step that was running when the process died runs again. That is expected. Finished steps must not.
+- If only the crew dies, Tirion keeps running and editing (see FINDINGS, spike 2). Record the process ids and start times of everything the crew starts. On restart, find leftovers first and stop the whole tree, matching on pid and start time so an unrelated process is never killed.
+- Save both session ids: ours (to resume) and Tirion's `sess_` id. A missing or partial result file means "unknown", not "failed".
+- Never trust Tirion's exit code alone: it returned success when every edit had failed. Look at the changed files.
 - The same command starts and resumes: `npm run night`. One lock file stops two copies running, and a dead owner's lock is reclaimed.
 
 ## 5. Honest labels in the letter
@@ -69,6 +73,8 @@ The letter: one-line summary; what is safe now; questions for the author, most i
 - Expect 25 to 35 items. Measure the time per item in rehearsal before promising a number.
 - No padding with sleeps to reach 6 hours. If the list runs out, take the next-ranked functions, then retry parked items once.
 - Caps: 20 minutes per Tirion call, 2 repairs per item, a dollar limit for the night. Stop cleanly at the limit.
+- Model usage limit reached: save, wait until the reset time if one is given, then continue by itself. Log it as a pause, not a failure.
+- Cancelling or timing out a Tirion call must stop its Claude processes too.
 - After 3 infrastructure failures in a row, pause and retry with growing waits. Do not burn the list.
 
 ## 8. Out of scope
@@ -77,16 +83,16 @@ Dashboards, other languages, several target repos, Slack, voice notes, accounts,
 ## 9. Dates (IST)
 | When | Done means |
 |---|---|
-| Sun Dec 20 | Accounts ready, both repos analysed, one item goes end to end |
-| Night Dec 20-21 | Rehearsal, as long as it lasts |
-| Mon Dec 21 | Failures fixed, kill tests pass, crew coverage at least 80% |
-| Night Dec 21-22 | **Official 6+ hour run, nobody touches it** |
-| Tue Dec 22 | Video, README, letter. The night is a spare run |
-| Wed Dec 23 | Submit by 6 PM. Deadline is 11:59 PM |
+| Mon Dec 21 | Accounts ready, both repos analysed, one item goes end to end |
+| Night Dec 21-22 | Rehearsal, as long as it lasts |
+| Tue Dec 22 | Failures fixed, kill tests pass, crew coverage at least 80% |
+| Night Dec 22-23 | **Official 6+ hour run, nobody touches it. Last chance** |
+| Wed Dec 23 | Video, README, letter. Submit by 6 PM. Deadline is 11:59 PM |
 
 **Cut order if late:** Letter writer uses a template; then the Skeptic's second model; then SonarQube input to the Surveyor. Never cut: source checks, the gate, resume, the 6-hour log.
 
 ## 10. Not proven yet
 - The target's test suite has not been run here: Node is blocked for the agent on this machine.
-- Whether Tirion accepts our own `--session-id` format, and runs inside Omega's `LocalSandbox` with its saved sign-in. Prompt 1 tests both.
+- Proven by Prompt 1 (see FINDINGS.md): Tirion runs inside Omega's sandbox, sessions resume after a kill, and workflows resume without repeating finished steps.
+- Whether Omega's timeout also stops the Claude processes, and whether the sign-in can renew overnight.
 - Time and cost per item.
