@@ -1,0 +1,31 @@
+{
+  "name": "knowledge-keeper",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An overnight crew of agents that locks in how one-author code behaves and recovers why, with evidence.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "spike:1": "node spikes/01-tirion-in-omega.ts",
+    "spike:2": "node spikes/02-session-resume.ts",
+    "spike:3": "node spikes/03-crash-safe-workflow.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.7.0",
+    "@future-agi/omega-memory": "1.7.0",
+    "@future-agi/omega-sdk": "1.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}
