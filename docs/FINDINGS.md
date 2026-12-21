@@ -186,6 +186,20 @@ Two things could break under such a slowdown, so both were changed without proof
 
 If failures come back on a busy machine, save the messages first.
 
+## The target: node-archiver's own tests
+
+The fork `Fahad-Dezloper/node-archiver` is cloned into `.work/target/node-archiver`, which git ignores. It is at commit `52d1d349`. `git remote -v` shows only the fork.
+
+After `npm ci`, its own `npm test` (`mocha --reporter dot`) ran three times, unchanged, on Node 22.20.0:
+
+| Run | Exit | Passing | Failing | Mocha's time | Wall time |
+|---|---|---|---|---|---|
+| 1 | 0 | 40 | 0 | 174 ms | 0.74 s |
+| 2 | 0 | 40 | 0 | 155 ms | 0.31 s |
+| 3 | 0 | 40 | 0 | 151 ms | 0.31 s |
+
+**It passes, and no test looked flaky:** all 40 tests passed each time. Three runs can't rule out a rare flaky test. The first run was slower because the files weren't cached yet. The suite left the clone's files unchanged.
+
 ## Not tested
 
 - The Linux versions of the process search, beyond sample data.

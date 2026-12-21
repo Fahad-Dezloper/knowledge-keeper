@@ -10,3 +10,4 @@ runs/
 *.tsbuildinfo
 .DS_Store
 .tirion/
+.work/
