@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "spike:1": "node spikes/01-tirion-in-omega.ts",
     "spike:2": "node spikes/02-session-resume.ts",
     "spike:3": "node spikes/03-crash-safe-workflow.ts",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
