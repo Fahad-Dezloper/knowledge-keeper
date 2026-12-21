@@ -118,8 +118,9 @@ const refuse = (what: string) => (): never => {
 };
 const ports: Ports = {
   git: { remoteHead: refuse("reads remote branches"), push: refuse("pushes") },
-  github: { pullRequests: refuse("looks up pull requests"), openPullRequest: refuse("opens pull requests"), merge: refuse("merges") },
+  github: { pullRequests: refuse("looks up pull requests"), openPullRequest: refuse("opens pull requests"), merge: refuse("merges"), pullFiles: refuse("reads pull requests") },
   sonar: { gate: refuse("polls the quality gate") },
+  ci: { checks: refuse("reads CI") },
   tirion: createRealTirion({ worktreeFor, stateDir: join(config.workDir, "scribe"), env: { HOME, USER, PATH } }),
   investigator: {
     investigate: async () => {

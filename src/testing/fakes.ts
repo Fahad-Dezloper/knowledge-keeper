@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { PullRequest } from "../actions.ts";
 import { investigate } from "../crew/investigate.ts";
 import type { InvestigationInput } from "../crew/packet.ts";
-import type { Ports } from "../ports.ts";
+import type { CiState, Ports, SonarReading } from "../ports.ts";
 import type { Dossier, SkepticVerdicts } from "../schemas.ts";
 import { recordEffect } from "./effects.ts";
 import { appendJsonLine, readJsonLines } from "./jsonl.ts";
@@ -55,9 +55,15 @@ export interface FakeOptions {
   readonly holdTirion?: boolean;
   /** What the scripted Historian and Skeptic answer. Each model run is recorded as a `model` effect. */
   readonly investigation?: { readonly input: InvestigationInput; readonly dossier: Dossier; readonly verdicts: SkepticVerdicts };
+  /** CI for a commit. Green by default. */
+  readonly ci?: (headCommit: string) => CiState;
+  /** SonarQube for a pull request's head. OK for that head by default. */
+  readonly sonar?: (pullRequest: number, headCommit: string) => SonarReading;
+  /** The files a pull request changes. By default, the files in the item's fake worktree under test/. */
+  readonly pullFiles?: readonly string[];
 }
 
-export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirion = false, investigation }: FakeOptions = {}): Ports {
+export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirion = false, investigation, ci, sonar, pullFiles }: FakeOptions = {}): Ports {
   const change = async (name: string, call: Call): Promise<void> => {
     await pause(`${name}:before`);
     addCall(world, call);
@@ -91,8 +97,17 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
         await change("merge", { kind: "merge", number });
         return { mergeCommit: pull(number).mergeCommit ?? "" };
       },
+      pullFiles: (number) => {
+        if (pullFiles !== undefined) return Promise.resolve(pullFiles);
+        const tests = join(world, "worktrees", pull(number).branch.replace(/^keeper\//, ""), "test");
+        return Promise.resolve(existsSync(tests) ? readdirSync(tests).sort().map((name) => `test/${name}`) : []);
+      },
     },
-    sonar: { gate: ({ headCommit }) => Promise.resolve({ status: "OK", commit: headCommit }) },
+    sonar: {
+      gate: ({ pullRequest, headCommit }) =>
+        Promise.resolve(sonar?.(pullRequest, headCommit) ?? { gate: { status: "OK", commit: headCommit }, analysedCommit: headCommit, failures: [] }),
+    },
+    ci: { checks: (headCommit) => Promise.resolve(ci?.(headCommit) ?? { state: "success", runs: ["fake-ci"] }) },
     investigator: {
       investigate: async () => {
         if (investigation === undefined) throw new Error("No investigation was scripted");

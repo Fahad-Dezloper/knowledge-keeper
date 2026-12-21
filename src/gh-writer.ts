@@ -122,6 +122,7 @@ const checkRunsSchema = z.object({
       head_sha: z.string(),
       status: z.string(),
       conclusion: z.string().nullable(),
+      app: z.object({ slug: z.string() }).nullable().optional(),
       output: z.object({ title: z.string().nullable().optional(), summary: z.string().nullable().optional() }).optional(),
     }),
   ),

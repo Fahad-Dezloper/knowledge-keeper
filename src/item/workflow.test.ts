@@ -69,7 +69,7 @@ function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome 
   };
   const context: ActionContext = {
     git: { remoteHead: refuse, push: refuse },
-    github: { pullRequests: refuse, openPullRequest: refuse, merge: refuse },
+    github: { pullRequests: refuse, openPullRequest: refuse, merge: refuse, pullFiles: refuse },
     tirion,
     investigator: { investigate: refuse },
     processes: { track: (_itemId, work) => work({}) },

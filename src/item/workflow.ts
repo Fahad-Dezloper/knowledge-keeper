@@ -135,7 +135,7 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
     gate: async (bag) => {
       if (bag["pull"] === null || bag["pull"] === undefined) return { gate: null };
       const { number, headCommit } = pullRequestSchema.parse(bag["pull"]);
-      return { gate: await deps.sonar.gate({ pullRequest: number, headCommit }) };
+      return { gate: (await deps.sonar.gate({ pullRequest: number, headCommit })).gate };
     },
     merge: async (bag) => {
       if (bag["gate"] === null || bag["gate"] === undefined) return { merged: null };

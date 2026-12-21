@@ -18,13 +18,49 @@ export interface GitHubPort {
     readonly title: string;
     readonly body: string;
   }): Promise<PullRequest>;
-  /** Must refuse if the pull request's head is no longer `headCommit`. */
+  /** Must refuse if the pull request's head is no longer `headCommit`, and confirm it merged at that head. */
   merge(request: { readonly number: number; readonly headCommit: string }): Promise<{ readonly mergeCommit: string }>;
+  /** The files the pull request changes, as GitHub sees them, old names of renamed files included. */
+  pullFiles(number: number): Promise<readonly string[]>;
 }
 
-/** Read-only on purpose (rule 6). `NONE` means no result yet, which is never a pass. */
+/** One check that did not pass, as data for the repair prompt. */
+export interface CiFailure {
+  readonly name: string;
+  readonly conclusion: string;
+  /** The check's own summary and annotations. Untrusted text. */
+  readonly details: readonly string[];
+}
+
+/** CI for one exact commit. `none` means no check has appeared, which is never a pass. */
+export type CiState =
+  | { readonly state: "none" }
+  | { readonly state: "pending"; readonly runs: readonly string[] }
+  | { readonly state: "success"; readonly runs: readonly string[] }
+  | { readonly state: "failure"; readonly runs: readonly string[]; readonly failures: readonly CiFailure[] };
+
+/** Read-only. */
+export interface CiPort {
+  checks(headCommit: string): Promise<CiState>;
+}
+
+/**
+ * What SonarQube says about a pull request. `gate.status` is `NONE` unless the latest analysis is for
+ * `headCommit` itself: no result yet, or a result for another commit, is never a pass.
+ */
+export interface SonarReading {
+  readonly gate: Gate;
+  /** The commit the latest analysis of this pull request is for, if there is one. */
+  readonly analysedCommit?: string;
+  /** Why it is waiting, in plain words, when `gate.status` is `NONE`. */
+  readonly note?: string;
+  /** Failed conditions and open issues, when the gate failed. Untrusted text, for the repair prompt. */
+  readonly failures: readonly string[];
+}
+
+/** Read-only on purpose (rule 6). */
 export interface SonarPort {
-  gate(request: { readonly pullRequest: number; readonly headCommit: string }): Promise<Gate>;
+  gate(request: { readonly pullRequest: number; readonly headCommit: string }): Promise<SonarReading>;
 }
 
 export interface TirionRequest {
@@ -52,6 +88,7 @@ export interface Ports {
   readonly git: GitPort;
   readonly github: GitHubPort;
   readonly sonar: SonarPort;
+  readonly ci: CiPort;
   readonly tirion: TirionPort;
   readonly investigator: InvestigatorPort;
 }
