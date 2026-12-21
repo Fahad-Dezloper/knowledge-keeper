@@ -417,7 +417,45 @@ I read the dossier and the outputs myself:
 - **Why-note:** it quotes exactly, names no one, says "the main author", and states no number that was not read from the code.
 - **One weak reason:** the Historian quoted the PR title "add error codes for enhanced error handling" for the FINALIZING case. It is real and on topic, but it says what changed, not why. The Skeptic kept it.
 
+## The Gatekeeper on the real fork (task 5)
+
+Measured on Dec 21, 2026 (UTC times below).
+
+**SonarQube produced no analysis for the fork.** So, as the task says, this stopped after building and testing with fakes. No real pull request merged, and the deliberately bad pull request was not run.
+
+What ran for real:
+
+- `npm run item -- core-append --publish --night gate-live-1`, with the live Historian (`claude-opus-5-5`) and Skeptic (`claude-sonnet-5-5`) through the default claude-code provider. The `--dossier` fallback was not needed.
+- Steps took: investigate 46 s, write 148 s, check 2 s, publish 9 s, gate 629 s.
+- The Skeptic rejected all 6 of the Historian's reasons. Several of them quoted general lines about error codes, which say what changed, not why. So all 8 behaviours went to the why-note as questions for the main author. One behaviour is flagged as looking wrong: the error code spelled `INPUTSTEAMBUFFERREQUIRED`.
+- The local checks passed: allowed paths, 3 passing runs, and the can-fail check.
+- Pushed `keeper/core-append` at `3f03b38c90c0da1ad335401511e7f306d966ca13` and opened [pull request #1](https://github.com/Fahad-Dezloper/node-archiver/pull/1) in the fork, base `master`. These were the only two writes, both through the allow-list.
+- The Gatekeeper parked it: "no CI checks appeared for 3f03b38… within 10 min; that is not a pass". It was never merged, and it is left open.
+
+What GitHub showed:
+
+- The repository is a fork of `archiverjs/node-archiver`. It is public, `allow_merge_commit` is true, `master` is not protected, and Actions permissions are `enabled: true, allowed_actions: all`.
+- `actions/workflows` lists **0 workflows**, and `actions/runs` has a `total_count` of 0, even though `.github/workflows/nodejs.yml` is in the tree. GitHub keeps a fork's workflows off until the owner turns them on in the fork's Actions tab. This is the likely cause, but it was not confirmed.
+- For the head commit: 0 check runs, and a combined status of `pending` with 0 statuses.
+- Turning the workflows on is a repository setting, which this task must not change.
+
+What SonarQube showed, polled without a token from 09:43 to 10:06, while the PR had been open since 09:32:
+
+- `api/project_pull_requests/list?project=Fahad-Dezloper_node-archiver` → `{"pullRequests":[]}` the whole time.
+- `api/qualitygates/project_status?…&pullRequest=1` → "Component 'Fahad-Dezloper_node-archiver' of pull request '1' not found".
+- `api/project_branches/list` lists `master` with no `analysisDate`. The project-level gate is `NONE`. As far as the public API shows, the project has never been analysed, not even `master`.
+- `api/ce/activity` answers "Authentication is required" without a token. That is why the Gatekeeper takes the analysed commit from `project_pull_requests/list` (`commit.sha`). That field's shape could not be checked against a real answer, because the list was always empty.
+- What to do: check in SonarQube Cloud that automatic analysis is on for `Fahad-Dezloper_node-archiver`. The Gatekeeper parks with "SonarQube produced no analysis … check that automatic analysis is on for the project" when nothing appears within `SONAR_WAIT_MS`, which is 30 min by default. In this run, the CI wait (10 min) ran out first.
+
+With fakes:
+
+- The kill test has 46 cases: 35 kill points across the nine steps, 8 inside a repair round, and 3 runs that must park (CI red twice, no SonarQube analysis, a file outside the allowed paths).
+- It passed three times in a row, 46/46 each time.
+- The full suite is 457 tests.
+
 ## Not tested
+
+- The Gatekeeper's merge, its repair round and the bad-PR demo (`npm run bad-pr-demo`) against the real fork. Everything past "no CI checks" is tested with fakes only, because the fork ran no workflows and SonarQube produced no analysis.
 
 - The Historian and the Skeptic on more than one item, or with a second live run to compare.
 - A real plan usage limit, for Tirion or for the `claude` provider. The pause is tested with made-up messages and a fake `claude` only.
