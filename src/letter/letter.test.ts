@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LedgerRecord } from "../ledger.ts";
-import { buildFacts, type NumberedRecord } from "./facts.ts";
+import { buildFacts, measureRunTime, type NumberedRecord } from "./facts.ts";
 import { markdownToHtml, renderHtml } from "./render.ts";
 import { templateLetter } from "./template.ts";
 import { missingParts, verifyLetter } from "./verify.ts";
@@ -65,7 +65,43 @@ describe("letter facts", () => {
     expect(facts.measures.before?.tests.passes).toBe(120);
     expect(facts.measures.after).toBeUndefined();
     expect(facts.cost).toBeUndefined();
-    expect(facts.wallMinutes).toBe(120);
+    expect(facts).toMatchObject({ ranMinutes: 120, runs: 2, restarts: 1 });
+  });
+});
+
+describe("how long the night ran", () => {
+  const at = (minutes: number): string => new Date(Date.parse(AT) + minutes * 60_000).toISOString();
+  const night = (event: "start" | "resume" | "stop", minutes: number): LedgerRecord =>
+    event === "start"
+      ? { type: "night", at: at(minutes), event, pid: 1, hours: 0.5, deadline: at(30) }
+      : event === "resume"
+        ? { type: "night", at: at(minutes), event, pid: 2 }
+        : { type: "night", at: at(minutes), event, reason: "deadline" };
+  const item = (minutes: number): LedgerRecord => ({ type: "night", at: at(minutes), event: "item-start", itemId: "core-append", key: "core-append", attempt: "first" });
+  const number = (list: LedgerRecord[]): NumberedRecord[] => list.map((record, index) => ({ line: index + 1, record }));
+
+  it("leaves out the gap between a stop and a later resume, as in the 0.5-hour rehearsal", () => {
+    // 25 min, stopped, started again 37 min later, 5 more min: 30 min ran, not 67.
+    const list = [night("start", 0), item(1), night("stop", 25), night("resume", 62), item(63), night("stop", 67)];
+    expect(measureRunTime(number(list))).toEqual({ ranMs: 30 * 60_000, runs: 2, restarts: 1 });
+    const letterFacts = buildFacts(number(list), { night: "r", fork: FORK });
+    expect(letterFacts).toMatchObject({ ranMinutes: 30, runs: 2, restarts: 1 });
+    const letter = templateLetter(letterFacts);
+    expect(letter).toContain("- The night ran 30 min, counting only time it was running, in 2 runs (1 restart).");
+    expect(verifyLetter(letter, letterFacts, AUTHORS).removed).toBe(0);
+  });
+
+  it("ends a killed run at its chaos kill time, or else at its last record", () => {
+    const crash: LedgerRecord = { type: "night", at: at(50), event: "crash", source: "chaos", killedAt: at(20), step: "write", itemId: "core-append" };
+    expect(measureRunTime(number([night("start", 0), item(10), night("resume", 50), crash, night("stop", 60)]))).toEqual({ ranMs: 30 * 60_000, runs: 2, restarts: 1 });
+    const lockCrash: LedgerRecord = { type: "night", at: at(50), event: "crash", source: "lock", pid: 1, reason: "dead" };
+    expect(measureRunTime(number([night("start", 0), item(10), night("resume", 50), lockCrash, night("stop", 60)]))).toEqual({ ranMs: 20 * 60_000, runs: 2, restarts: 1 });
+  });
+
+  it("counts a night still running up to its last record, and nothing without a start", () => {
+    expect(measureRunTime(number([night("start", 0), item(7)]))).toEqual({ ranMs: 7 * 60_000, runs: 1, restarts: 0 });
+    expect(measureRunTime(number([item(7)]))).toBeUndefined();
+    expect(buildFacts(number([item(7)]), { night: "x", fork: FORK }).ranMinutes).toBeUndefined();
   });
 });
 
@@ -89,6 +125,34 @@ describe("the letter checker", () => {
     const checked = verifyLetter(`# Title\n\n${good}\n${line}`, facts, AUTHORS);
     expect(checked.markdown).toBe(`# Title\n\n${good}`);
     expect(checked).toMatchObject({ removed: 1, reasons: [reason] });
+  });
+
+  it("keeps a question only when it names its item and links that item's investigate step in the ledger", () => {
+    const letter = (line: string): string => `## Questions for the main author\n${line}\n\n## Looks wrong`;
+    const cited = "- `core-append`: Should an empty name be an error? [ledger L4](ledger.jsonl#L4)";
+    expect(verifyLetter(letter(cited), facts, AUTHORS).removed).toBe(0);
+    for (const line of [
+      "- Should the night run longer next time? [ledger](ledger.jsonl)",
+      "- `core-append`: Should an empty name be an error? [ledger](ledger.jsonl)",
+      "- `core-symlink`: Is the CI broken? [ledger L4](ledger.jsonl#L4)",
+    ]) {
+      expect(verifyLetter(letter(line), facts, AUTHORS)).toMatchObject({ removed: 1, reasons: ["a question that cites no item and step from the ledger"] });
+    }
+    // The same line outside the questions section is judged by the other rules only.
+    expect(verifyLetter("## Looks wrong\n- Should the night run longer next time? [ledger](ledger.jsonl)", facts, AUTHORS).removed).toBe(0);
+  });
+
+  it("with no questions in the facts, removes any question the writer adds", () => {
+    const quiet = buildFacts(numbered.filter(({ record }) => record.type !== "done" || record.id !== "core-append/investigate"), { night: "q", fork: FORK });
+    const letter = (line: string): string => `## Questions for the main author\n${line}`;
+    expect(verifyLetter(letter("- No questions tonight. [ledger](ledger.jsonl)"), quiet, AUTHORS).removed).toBe(0);
+    expect(verifyLetter(letter("- Should we check the deadline? [ledger](ledger.jsonl)"), quiet, AUTHORS)).toMatchObject({ removed: 1, reasons: ["a question that no ledger fact supports"] });
+  });
+
+  it("falls back to the template when the model's letter drops an item's questions", async () => {
+    const dropped = templateLetter(facts).replace(/## Questions for the main author\n[^\n]*\n/, "## Questions for the main author\n- Should the night run longer? [ledger](ledger.jsonl)\n");
+    const result = await produceLetter(facts, AUTHORS, () => Promise.resolve(dropped));
+    expect(result).toMatchObject({ source: "template", fallback: "the checked letter lost core-append under ## Questions for the main author" });
   });
 
   it("lets the template through untouched, with every required part in order", () => {

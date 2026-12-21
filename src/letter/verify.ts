@@ -68,9 +68,24 @@ export function whyRemoved(line: string, facts: LetterFacts, authors: readonly s
   return undefined;
 }
 
+/**
+ * A line under the questions heading must cite a ledger fact: it names an item whose investigation asked a
+ * question, and links that question's evidence, the ledger line of that item's investigate step. With no
+ * questions in the facts, the section may only say so: any line asking something goes.
+ */
+export function whyQuestionRemoved(line: string, facts: LetterFacts): string | undefined {
+  const links = new Set([...line.matchAll(LINK)].map((match) => match[1] ?? ""));
+  const asked = facts.items.filter(({ questions }) => questions.length > 0);
+  if (asked.length === 0) return line.includes("?") ? "a question that no ledger fact supports" : undefined;
+  const cited = asked.some((item) => line.includes(item.itemId) && item.questions.some(({ evidence }) => links.has(evidence.link)));
+  return cited ? undefined : "a question that cites no item and step from the ledger";
+}
+
 export function verifyLetter(markdown: string, facts: LetterFacts, authors: readonly string[]): Checked {
   const reasons: string[] = [];
+  let section = "";
   const kept = markdown.split("\n").filter((line) => {
+    if (line.trim().startsWith("## ")) section = line.trim();
     if (isStructure(line)) {
       // A heading can still name someone.
       if (line.trim().startsWith("#")) {
@@ -82,7 +97,7 @@ export function verifyLetter(markdown: string, facts: LetterFacts, authors: read
       }
       return true;
     }
-    const why = whyRemoved(line, facts, authors);
+    const why = whyRemoved(line, facts, authors) ?? (section === SECTIONS.questions ? whyQuestionRemoved(line, facts) : undefined);
     if (why !== undefined) reasons.push(why);
     return why === undefined;
   });
@@ -106,14 +121,23 @@ export function missingParts(markdown: string, facts: LetterFacts): string[] {
     if (index < at) missing.push(`${heading} out of order`);
     at = index;
   }
-  // Every parked item, and every item still running when the night stopped, must show under Needs you.
-  const start = lines.indexOf(SECTIONS.needsYou);
-  if (start >= 0) {
+  const sectionText = (heading: string): string | undefined => {
+    const start = lines.indexOf(heading);
+    if (start < 0) return undefined;
     const after = lines.slice(start + 1);
     const end = after.findIndex((line) => line.startsWith("## "));
-    const section = (end < 0 ? after : after.slice(0, end)).join("\n");
+    return (end < 0 ? after : after.slice(0, end)).join("\n");
+  };
+  // Every parked item, and every item still running when the night stopped, must show under Needs you.
+  const needsYou = sectionText(SECTIONS.needsYou);
+  if (needsYou !== undefined) {
     const keys = [...facts.items.filter(({ outcome }) => outcome === "parked").map(({ itemId }) => itemId), ...facts.unfinished.map(({ key }) => key)];
-    for (const key of keys) if (!section.includes(key)) missing.push(`${key} under ${SECTIONS.needsYou}`);
+    for (const key of keys) if (!needsYou.includes(key)) missing.push(`${key} under ${SECTIONS.needsYou}`);
+  }
+  // Every item whose investigation asked the author something must keep its questions.
+  const questions = sectionText(SECTIONS.questions);
+  if (questions !== undefined) {
+    for (const { itemId } of facts.items.filter((item) => item.questions.length > 0)) if (!questions.includes(itemId)) missing.push(`${itemId} under ${SECTIONS.questions}`);
   }
   return missing;
 }

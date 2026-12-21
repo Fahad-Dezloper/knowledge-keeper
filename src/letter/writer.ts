@@ -27,7 +27,7 @@ export function writerInstructions(facts: LetterFacts): string {
     "- Use only numbers, pull request numbers and commit ids that appear in the facts. Never estimate, add up or round a number yourself.",
     `- "${SECTIONS.safe}" lists merged items with their label (Safe, or Behaviour locked, reason unknown), pull request and why-note.`,
     `- "${SECTIONS.needsYou}" lists every parked item with its reason and pull request link, and every item in \`unfinished\`: it was still running when the night stopped, so it is neither merged nor parked.`,
-    "- Questions: most important first; questions about behaviour that looks wrong come first.",
+    `- "${SECTIONS.questions}" holds only the questions in the facts, most important first; questions about behaviour that looks wrong come first. Each line names its item id and links that question's \`evidence.link\`. Add no question of your own: a line there that cites no item and its evidence is deleted.`,
     "- Before and after numbers only as measured; say \"Not measured\" otherwise. Cost only if the facts hold one.",
     `- ${RESPECT_RULE}`,
     "- Fit the part above the details on one page. Plain words, no filler.",

@@ -76,7 +76,10 @@ export function templateLetter(facts: LetterFacts): string {
   }
 
   lines.push("", SECTIONS.details);
-  if (facts.wallMinutes !== undefined) lines.push(`- The night ran ${String(facts.wallMinutes)} min. ${link(facts.log)}`);
+  if (facts.ranMinutes !== undefined && facts.runs !== undefined && facts.restarts !== undefined) {
+    const restarts = facts.restarts === 1 ? "1 restart" : `${String(facts.restarts)} restarts`;
+    lines.push(`- The night ran ${String(facts.ranMinutes)} min, counting only time it was running, in ${String(facts.runs)} runs (${restarts}). ${link(facts.ledger)}`);
+  }
   for (const item of facts.items) {
     lines.push(`- \`${item.itemId}\`: ${item.label}${item.minutes === undefined ? "" : `, ${String(item.minutes)} min`}, ${String(item.reasonsKept)} reasons kept. ${link(item.evidence)}`);
   }

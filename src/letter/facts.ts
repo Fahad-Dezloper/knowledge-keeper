@@ -60,7 +60,14 @@ export interface LetterFacts {
   readonly resumes: readonly { readonly at: string; readonly evidence: Evidence }[];
   readonly measures: { readonly before?: Measure; readonly after?: Measure };
   readonly cost?: { readonly usd: number; readonly provider: string; readonly evidence: Evidence };
-  readonly wallMinutes?: number;
+  /**
+   * How long the night actually ran: the sum of its runs, each from a start or resume to its stop, its kill,
+   * or its last ledger record. Time while no copy was running is not counted.
+   */
+  readonly ranMinutes?: number;
+  /** How many runs the night took, and so how many times it was started again (after a stop or a crash). */
+  readonly runs?: number;
+  readonly restarts?: number;
   readonly ledger: Evidence;
   readonly log: Evidence;
   /** Every link the letter may hold. */
@@ -101,6 +108,48 @@ export function readNumberedLedger(path: string): NumberedRecord[] {
 
 const ledgerLink = (line: number): Evidence => ({ text: `ledger L${String(line)}`, link: `ledger.jsonl#L${String(line)}` });
 const minutesOf = (ms: number): number => Math.max(1, Math.round(ms / 60_000));
+
+export interface RunTime {
+  readonly ranMs: number;
+  readonly runs: number;
+  readonly restarts: number;
+}
+
+/**
+ * The time the night really ran, from the ledger's start, resume, crash and stop records. Each start or
+ * resume opens a run. A stop ends it. A run that was killed ends at its chaos kill time if one was recorded,
+ * else at its last ledger record. Gaps between runs, such as a stop followed by a later resume, are left out.
+ */
+export function measureRunTime(records: readonly NumberedRecord[]): RunTime | undefined {
+  const spans: { start: number; end: number }[] = [];
+  let open: { start: number; end: number } | undefined;
+  const kills: number[] = [];
+  for (const { record } of records) {
+    const at = Date.parse(record.at);
+    if (record.type === "night" && (record.event === "start" || record.event === "resume")) {
+      if (open !== undefined) spans.push(open);
+      open = { start: at, end: at };
+      continue;
+    }
+    if (record.type === "night" && record.event === "crash" && record.killedAt !== undefined) kills.push(Date.parse(record.killedAt));
+    if (open === undefined) continue;
+    open.end = Math.max(open.end, at);
+    if (record.type === "night" && record.event === "stop") {
+      spans.push(open);
+      open = undefined;
+    }
+  }
+  if (open !== undefined) spans.push(open);
+  if (spans.length === 0) return undefined;
+  for (const killed of kills) {
+    const index = spans.findLastIndex(({ start }) => start <= killed);
+    const span = spans[index];
+    const next = spans[index + 1];
+    if (span !== undefined && (next === undefined || killed <= next.start)) span.end = Math.max(span.end, killed);
+  }
+  const ranMs = spans.reduce((sum, { start, end }) => sum + (end - start), 0);
+  return { ranMs, runs: spans.length, restarts: spans.length - 1 };
+}
 
 interface Investigation {
   readonly dossier?: { readonly behaviours?: readonly { readonly id: string; readonly statement: string; readonly looksWrong: boolean; readonly reasons: readonly unknown[] }[]; readonly questions?: readonly { readonly behaviourId: string; readonly text: string }[] };
@@ -189,9 +238,8 @@ export function buildFacts(records: readonly NumberedRecord[], options: { readon
   const after = measure("after");
   const costRecord = nightRecords.findLast(({ record }) => record.event === "cost");
   const cost = costRecord?.record.usd === undefined || costRecord.record.provider === undefined ? undefined : { usd: costRecord.record.usd, provider: costRecord.record.provider, evidence: ledgerLink(costRecord.line) };
-  const start = nightRecords.find(({ record }) => record.event === "start");
   const stop = nightRecords.findLast(({ record }) => record.event === "stop");
-  const wallMinutes = start === undefined || stop === undefined ? undefined : minutesOf(Date.parse(stop.record.at) - Date.parse(start.record.at));
+  const runTime = measureRunTime(records);
 
   const ended = new Set(nightRecords.flatMap(({ record }) => (record.event === "item-end" && record.key !== undefined ? [record.key] : [])));
   const unfinished: UnfinishedFact[] = [];
@@ -229,7 +277,7 @@ export function buildFacts(records: readonly NumberedRecord[], options: { readon
     resumes,
     measures: { ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) },
     ...(cost === undefined ? {} : { cost }),
-    ...(wallMinutes === undefined ? {} : { wallMinutes }),
+    ...(runTime === undefined ? {} : { ranMinutes: minutesOf(runTime.ranMs), runs: runTime.runs, restarts: runTime.restarts }),
     ledger: { text: "ledger", link: "ledger.jsonl" },
     log: { text: "night.log", link: "night.log" },
   };
