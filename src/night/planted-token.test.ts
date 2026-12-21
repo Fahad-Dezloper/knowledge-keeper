@@ -39,7 +39,7 @@ describe("a fake night with planted tokens", () => {
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name));
       const kept = files.filter((file) => allowed(`runs/${NIGHT}/${relative(nightDir, file)}`));
-      expect(kept.map((file) => relative(nightDir, file)).sort()).toEqual(expect.arrayContaining(["ledger.jsonl", "night.log", "trace.jsonl"]));
+      expect(kept.map((file) => relative(nightDir, file)).sort()).toEqual(expect.arrayContaining(["ledger.jsonl", "letter.html", "letter.md", "night.log", "trace.jsonl"]));
       for (const file of kept) {
         const text = readFileSync(file, "utf8");
         expect(text, file).not.toContain(GH);

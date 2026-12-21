@@ -22,7 +22,12 @@ import { replaceFile } from "./files.ts";
 import { realClock } from "./gate/gatekeeper.ts";
 import { runItem, WORKFLOW_ID } from "./item/workflow.ts";
 import { LockHeldError } from "./lock.ts";
-import { loadModelConfig, type LiveModelConfig } from "./model-config.ts";
+import { scriptedModel } from "@future-agi/omega-core/testing";
+import { buildFacts, readNumberedLedger } from "./letter/facts.ts";
+import { writeLetterFiles } from "./letter/render.ts";
+import { templateLetter } from "./letter/template.ts";
+import { draftLetter, produceLetter } from "./letter/writer.ts";
+import { createModelProviders, loadModelConfig, type LiveModelConfig } from "./model-config.ts";
 import { openNight, type Night } from "./night.ts";
 import { fetchBaseHead, measureTests } from "./night/measure.ts";
 import { NightLog, summaryLines } from "./night/night-log.ts";
@@ -36,6 +41,8 @@ import { readCalls } from "./testing/fakes.ts";
 import type { SurveyResult } from "./surveyor/survey.ts";
 
 const EXIT = { ok: 0, error: 1, noModel: 2, lockHeld: 73 } as const;
+/** Fake mode's made-up target authors, for the checker to remove. */
+const FAKE_AUTHORS = ["Fakey McAuthor", "fakey@example.com"];
 
 const fail = (text: string, code: number = EXIT.error): never => {
   console.error(text);
@@ -194,6 +201,7 @@ try {
   stopHeartbeat();
   log.line("SUMMARY", "night", undefined, `shift ended: ${result.reason}`);
   for (const line of summaryLines(opened.ledger.nightRecords(), opened.ledger.verdicts(), opened.ledger.pauses().length, Date.now())) log.line("SUMMARY", "night", undefined, line);
+  await writeLetter();
   process.exitCode = EXIT.ok;
 } catch (error) {
   log.line("ERROR", "night", undefined, error instanceof Error ? error.message : String(error));
@@ -204,6 +212,35 @@ try {
 }
 // Nothing may keep a finished night alive.
 process.exit(process.exitCode);
+
+/** The letter, from the ledger alone, checked line by line; the template when the model cannot write it. */
+async function writeLetter(): Promise<void> {
+  const facts = buildFacts(readNumberedLedger(join(nightDir, "ledger.jsonl")), { night: name, fork: fake ? "fake/fake-target" : config.fork.repo });
+  const authors = fake ? FAKE_AUTHORS : await targetAuthors();
+  let draft: (() => Promise<string>) | undefined;
+  if (fake) {
+    const plant = process.env["KEEPER_FAKE_PLANT"] ?? "";
+    // A scripted writer that also makes things up, so the checker has lines to remove.
+    const reply = [templateLetter(facts), `- ${FAKE_AUTHORS[0] ?? ""} wrote 9999 lines of this. [ledger](ledger.jsonl)`, "- An unsupported claim with no link.", `- Merged as [PR #4242](https://github.com/fake/fake-target/pull/4242). [ledger](ledger.jsonl)`, plant === "" ? "" : `- Token check ${plant}. [ledger](ledger.jsonl)`].join("\n");
+    draft = () => draftLetter(facts, scriptedModel({ id: "scripted-writer", turns: [reply] }), { trace });
+  } else if (live !== undefined) {
+    const providers = createModelProviders(live, {
+      ...(claudePath === undefined ? {} : { claudePath }),
+      hostEnv: process.env,
+      track: (work) => opened.context.processes.track("letter", work),
+    });
+    draft = () => draftLetter(facts, providers.historian, { trace });
+  }
+  const result = await produceLetter(facts, authors, draft);
+  writeLetterFiles(nightDir, result.markdown, `Knowledge Keeper: ${name}`, redact);
+  log.line("LETTER", "letter", undefined, `letter.md and letter.html written by the ${result.source}${result.fallback === undefined ? "" : ` (${result.fallback})`}; the checker removed ${String(result.removed)} lines${result.reasons.length === 0 ? "" : `: ${[...new Set(result.reasons)].join(", ")}`}`);
+}
+
+/** The target's git authors and emails, read at run time and never written anywhere. */
+async function targetAuthors(): Promise<string[]> {
+  const text = await runChecked(runCommand, "git", ["log", "--format=%an%n%ae%n%cn%n%ce"], { cwd: config.targetDir, maxOutputBytes: 64 * 1024 * 1024 });
+  return [...new Set(text.split("\n").map((line) => line.trim()).filter((line) => line.length >= 3))];
+}
 
 function readChaos(path: string): readonly ChaosKill[] {
   if (!existsSync(path)) return [];
