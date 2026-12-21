@@ -30,11 +30,31 @@ export interface ItemFact {
   readonly evidence: Evidence;
 }
 
+/** An item that was started and was still running when the night last stopped: it has no verdict yet. */
+export interface UnfinishedFact {
+  readonly itemId: string;
+  readonly key: string;
+  readonly pullRequest?: { readonly number: number; readonly url: string };
+  readonly evidence: Evidence;
+}
+
 export interface LetterFacts {
   readonly night: string;
   readonly fork: string;
-  readonly counts: { readonly merged: number; readonly parked: number; readonly gaveUp: number; readonly crashes: number; readonly resumes: number; readonly pauses: number; readonly items: number };
+  readonly counts: {
+    readonly merged: number;
+    readonly parked: number;
+    readonly gaveUp: number;
+    readonly unfinished: number;
+    readonly crashes: number;
+    readonly resumes: number;
+    readonly pauses: number;
+    readonly items: number;
+  };
   readonly items: readonly ItemFact[];
+  readonly unfinished: readonly UnfinishedFact[];
+  /** Why the night last stopped: finished, deadline or max-items. */
+  readonly stopReason?: string;
   readonly crashes: readonly { readonly at: string; readonly source: string; readonly step?: string; readonly itemId?: string; readonly evidence: Evidence }[];
   readonly pauses: readonly { readonly at: string; readonly itemId: string; readonly reason: string; readonly resumeAt?: string; readonly evidence: Evidence }[];
   readonly resumes: readonly { readonly at: string; readonly evidence: Evidence }[];
@@ -173,10 +193,25 @@ export function buildFacts(records: readonly NumberedRecord[], options: { readon
   const stop = nightRecords.findLast(({ record }) => record.event === "stop");
   const wallMinutes = start === undefined || stop === undefined ? undefined : minutesOf(Date.parse(stop.record.at) - Date.parse(start.record.at));
 
+  const ended = new Set(nightRecords.flatMap(({ record }) => (record.event === "item-end" && record.key !== undefined ? [record.key] : [])));
+  const unfinished: UnfinishedFact[] = [];
+  for (const { line, record } of nightRecords) {
+    if (record.event !== "item-start" || record.key === undefined || record.itemId === undefined || ended.has(record.key)) continue;
+    if (unfinished.some(({ key }) => key === record.key)) continue;
+    const opened = resultOf(record.itemId, "open-pr")?.result as { number?: number } | undefined;
+    unfinished.push({
+      itemId: record.itemId,
+      key: record.key,
+      ...(opened?.number === undefined ? {} : { pullRequest: { number: opened.number, url: `${github}/pull/${String(opened.number)}` } }),
+      evidence: ledgerLink(line),
+    });
+  }
+
   const counts = {
     merged: items.filter(({ outcome }) => outcome === "merged").length,
     parked: items.filter(({ outcome }) => outcome === "parked").length,
     gaveUp: items.filter(({ outcome }) => outcome === "gave-up").length,
+    unfinished: unfinished.length,
     crashes: crashes.length,
     resumes: resumes.length,
     pauses: pauses.length,
@@ -187,6 +222,8 @@ export function buildFacts(records: readonly NumberedRecord[], options: { readon
     fork,
     counts,
     items,
+    unfinished,
+    ...(stop?.record.reason === undefined ? {} : { stopReason: stop.record.reason }),
     crashes,
     pauses,
     resumes,

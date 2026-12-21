@@ -106,5 +106,14 @@ export function missingParts(markdown: string, facts: LetterFacts): string[] {
     if (index < at) missing.push(`${heading} out of order`);
     at = index;
   }
+  // Every parked item, and every item still running when the night stopped, must show under Needs you.
+  const start = lines.indexOf(SECTIONS.needsYou);
+  if (start >= 0) {
+    const after = lines.slice(start + 1);
+    const end = after.findIndex((line) => line.startsWith("## "));
+    const section = (end < 0 ? after : after.slice(0, end)).join("\n");
+    const keys = [...facts.items.filter(({ outcome }) => outcome === "parked").map(({ itemId }) => itemId), ...facts.unfinished.map(({ key }) => key)];
+    for (const key of keys) if (!section.includes(key)) missing.push(`${key} under ${SECTIONS.needsYou}`);
+  }
   return missing;
 }

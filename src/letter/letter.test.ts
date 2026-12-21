@@ -122,6 +122,37 @@ describe("producing the letter", () => {
   });
 });
 
+describe("an item still running when the night stopped", () => {
+  const running: LedgerRecord[] = [
+    { type: "night", at: AT, event: "start", pid: 1, hours: 0.5, deadline: "2026-12-22T00:30:00.000Z" },
+    { type: "night", at: AT, event: "item-start", itemId: "core-append", key: "core-append", attempt: "first" },
+    { type: "intent", at: AT, id: "core-append/open-pr", itemId: "core-append", action: "open-pr", detail: { branch: "keeper/core-append", headCommit: HEAD, title: "t", body: "b" } },
+    { type: "done", at: AT, id: "core-append/open-pr", how: "observed", result: { number: 1, branch: "keeper/core-append", headCommit: HEAD, state: "open" } },
+    { type: "night", at: "2026-12-22T00:30:00.000Z", event: "stop", reason: "deadline" },
+  ];
+  const runningFacts = buildFacts(running.map((record, index) => ({ line: index + 1, record })), { night: "n2", fork: FORK });
+
+  it("is in the facts as unfinished, with its open pull request", () => {
+    expect(runningFacts.unfinished).toEqual([{ itemId: "core-append", key: "core-append", pullRequest: { number: 1, url: `https://github.com/${FORK}/pull/1` }, evidence: { text: "ledger L2", link: "ledger.jsonl#L2" } }]);
+    expect(runningFacts.counts.unfinished).toBe(1);
+    expect(runningFacts.stopReason).toBe("deadline");
+  });
+
+  it("shows under Needs you in the template, with its pull request link", () => {
+    const letter = templateLetter(runningFacts);
+    expect(verifyLetter(letter, runningFacts, AUTHORS).removed).toBe(0);
+    expect(letter).toContain(`## Needs you\n- **Unfinished**: \`core-append\` was still running when the night stopped (deadline); [PR #1](https://github.com/${FORK}/pull/1) is open.`);
+    expect(missingParts(letter, runningFacts)).toEqual([]);
+  });
+
+  it("makes a model letter that leaves it out of Needs you fall back to the template", async () => {
+    const silent = templateLetter(runningFacts).replace(/## Needs you\n- \*\*Unfinished\*\*[^\n]*\n/, "## Needs you\n- Nothing parked tonight. [ledger](ledger.jsonl)\n");
+    const result = await produceLetter(runningFacts, AUTHORS, () => Promise.resolve(silent));
+    expect(result).toMatchObject({ source: "template", fallback: "the checked letter lost core-append under ## Needs you" });
+    expect(result.markdown).toContain("**Unfinished**: `core-append`");
+  });
+});
+
 describe("letter.html", () => {
   const html = renderHtml(`${templateLetter(facts)}- <script>alert(1)</script> [x](javascript:alert(1)) <img src=x onerror=y>\n`, "Knowledge Keeper: n1");
 

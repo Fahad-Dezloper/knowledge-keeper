@@ -20,7 +20,7 @@ export function templateLetter(facts: LetterFacts): string {
   const { counts } = facts;
   const lines: string[] = [`# Knowledge Keeper: ${facts.night}`, ""];
   lines.push(
-    `${SUMMARY_PREFIX} ${String(counts.merged)} merged, ${String(counts.parked)} need you, ${String(counts.gaveUp)} gave up; ${String(counts.crashes)} kills survived, ${String(counts.pauses)} pauses. ${link(facts.ledger)}`,
+    `${SUMMARY_PREFIX} ${String(counts.merged)} merged, ${String(counts.parked)} need you, ${String(counts.gaveUp)} gave up, ${String(counts.unfinished)} unfinished; ${String(counts.crashes)} kills survived, ${String(counts.pauses)} pauses. ${link(facts.ledger)}`,
     "",
   );
 
@@ -33,7 +33,11 @@ export function templateLetter(facts: LetterFacts): string {
   }
   lines.push("", SECTIONS.needsYou);
   const parked = facts.items.filter(({ outcome }) => outcome === "parked");
-  if (parked.length === 0) lines.push(`- Nothing is waiting for you. ${link(facts.ledger)}`);
+  if (parked.length === 0 && facts.unfinished.length === 0) lines.push(`- Nothing is waiting for you. ${link(facts.ledger)}`);
+  for (const item of facts.unfinished) {
+    const pull = item.pullRequest === undefined ? "" : `; [PR #${String(item.pullRequest.number)}](${item.pullRequest.url}) is open`;
+    lines.push(`- **Unfinished**: \`${item.key}\` was still running when the night stopped${facts.stopReason === undefined ? "" : ` (${facts.stopReason})`}${pull}. The same command continues it from its checkpoint. ${link(item.evidence)}`);
+  }
   for (const item of parked) {
     const where = pullAndCommit(item);
     lines.push(`- **Needs you**: \`${item.itemId}\`: ${item.reason ?? "parked"}${where === "" ? "" : `; ${where}`}. ${link(item.evidence)}`);

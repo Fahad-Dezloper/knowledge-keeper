@@ -25,7 +25,7 @@ export function writerInstructions(facts: LetterFacts): string {
     "- Every line except headings ends with at least one Markdown link whose target is a `link`, `url` or `commitUrl` value from the facts, such as the item's `evidence.link`.",
     "- Use only numbers, pull request numbers and commit ids that appear in the facts. Never estimate, add up or round a number yourself.",
     `- "${SECTIONS.safe}" lists merged items with their label (Safe, or Behaviour locked, reason unknown), pull request and why-note.`,
-    `- "${SECTIONS.needsYou}" lists every parked item with its reason and pull request link.`,
+    `- "${SECTIONS.needsYou}" lists every parked item with its reason and pull request link, and every item in \`unfinished\`: it was still running when the night stopped, so it is neither merged nor parked.`,
     "- Questions: most important first; questions about behaviour that looks wrong come first.",
     "- Before and after numbers only as measured; say \"Not measured\" otherwise. Cost only if the facts hold one.",
     `- ${RESPECT_RULE}`,
