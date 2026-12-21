@@ -16,6 +16,14 @@ const TOKEN_SHAPES: readonly RegExp[] = [
   /(?<=:\/\/)[^\s/:@]+:[^\s/@]+(?=@)/g,
 ];
 
+/** The usual token variables. Their values are hidden everywhere the night writes, when set. */
+export const TOKEN_VARIABLES = ["GH_TOKEN", "GITHUB_TOKEN", "SONAR_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"] as const;
+
+/** The values of the token variables that are set and long enough to hide safely. */
+export function envSecrets(env: Readonly<Record<string, string | undefined>>): string[] {
+  return TOKEN_VARIABLES.map((variable) => env[variable]?.trim()).filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);
+}
+
 /** Works on the values, not on the JSON text, so escaping cannot hide a secret. */
 export function createRedactor(secrets: readonly (string | undefined)[]): Redact {
   const known = secrets.filter((secret): secret is string => secret !== undefined && secret !== "");

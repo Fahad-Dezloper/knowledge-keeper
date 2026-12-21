@@ -25,7 +25,10 @@ import { LockHeldError } from "./lock.ts";
 import { loadModelConfig, type LiveModelConfig } from "./model-config.ts";
 import { openNight, type Night } from "./night.ts";
 import { fetchBaseHead, measureTests } from "./night/measure.ts";
-import { runShift, type ChaosKill, type ShiftLog } from "./night/shift.ts";
+import { NightLog, summaryLines } from "./night/night-log.ts";
+import { runShift, type ChaosKill, type Progress } from "./night/shift.ts";
+import { JsonlTraceSink, workflowTraceEvent } from "./night/trace-sink.ts";
+import { createRedactor, envSecrets } from "./redact.ts";
 import { itemIdSchema } from "./schemas.ts";
 import { guardTargetClone } from "./target-guard.ts";
 import { FAKE_BASE, fakeSurvey } from "./testing/fake-night.ts";
@@ -57,21 +60,6 @@ if (fake && !fakeModeAllowed(process.env, runsDir)) fail("KEEPER_FAKES=1 needs K
 const nightDir = join(runsDir, name);
 mkdirSync(nightDir, { recursive: true });
 
-const log: ShiftLog = {
-  line: (level, step, item, message) => {
-    console.log(`${new Date().toISOString()} ${level} ${step ?? "-"} ${item ?? "-"} ${message.replace(/\s+/g, " ")}`);
-  },
-};
-
-// Keep the Mac awake for as long as this process lives. Not crew: the registry never tracks it.
-if (process.platform === "darwin" && existsSync("/usr/bin/caffeinate")) {
-  const caffeinate = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
-  caffeinate.unref();
-  log.line("INFO", "night", undefined, `caffeinate -i active (pid ${String(caffeinate.pid ?? "?")})`);
-} else {
-  log.line("INFO", "night", undefined, "caffeinate is not available; the machine may sleep");
-}
-
 const config = loadConfig();
 let survey: SurveyResult;
 let live: LiveModelConfig | undefined;
@@ -99,9 +87,21 @@ if (fake) {
   }
 }
 
-/** Secrets the redactor hides everywhere under runs/: the model's, and the usual tokens when they are set. */
-const TOKEN_VARIABLES = ["GH_TOKEN", "GITHUB_TOKEN", "SONAR_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"] as const;
-const secrets = [...(live?.secrets ?? []), ...TOKEN_VARIABLES.map((variable) => process.env[variable]).filter((value): value is string => value !== undefined && value.length >= 8)];
+// Secrets the redactor hides everywhere under runs/: the model's, and the usual tokens when they are set.
+const secrets = [...(live?.secrets ?? []).filter((value) => value.length >= 8), ...envSecrets(process.env)];
+const redact = createRedactor(secrets);
+const log = new NightLog(join(nightDir, "night.log"), redact);
+const trace = new JsonlTraceSink(join(nightDir, "trace.jsonl"), redact);
+
+// Keep the Mac awake for as long as this process lives. Not crew: the registry never tracks it.
+if (process.platform === "darwin" && existsSync("/usr/bin/caffeinate")) {
+  const caffeinate = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
+  caffeinate.unref();
+  log.line("INFO", "night", undefined, `caffeinate -i active (pid ${String(caffeinate.pid ?? "?")})`);
+} else {
+  log.line("INFO", "night", undefined, "caffeinate is not available; the machine may sleep");
+}
+log.line("INFO", "night", undefined, `${fake ? "fake" : "real"} mode; ${String(survey.items.length)} ranked items in the survey of ${survey.commit.slice(0, 12)}${live === undefined ? "" : `; models (${live.route}) Historian ${live.historian}, Skeptic ${live.skeptic}`}`);
 
 let night: Night | undefined;
 const world = join(runsDir, "fake-world");
@@ -115,6 +115,7 @@ const crewOptions: CrewOptions = {
     if (night === undefined) throw new Error("The night is not open");
     return night.context.processes.track(id, work);
   },
+  trace,
   ...(fake ? { fake: { world, tirionSleepMs: Number(process.env["KEEPER_FAKE_TIRION_MS"] ?? "3000"), ...(process.env["KEEPER_FAKE_PLANT"] === undefined ? {} : { plant: process.env["KEEPER_FAKE_PLANT"] }) } } : {}),
 };
 if (fake) mkdirSync(world, { recursive: true });
@@ -123,10 +124,17 @@ const crew = createCrew(crewOptions);
 try {
   night = await openNight({ runsDir, night: name, ports: crew.ports, secrets });
 } catch (error) {
-  if (error instanceof LockHeldError) fail(`${error.message}. Not starting a second night.`, EXIT.lockHeld);
+  if (error instanceof LockHeldError) {
+    log.line("ERROR", "night", undefined, `${error.message}; not starting a second night`);
+    fail(`${error.message}. Not starting a second night.`, EXIT.lockHeld);
+  }
+  log.line("ERROR", "night", undefined, `could not open the night: ${error instanceof Error ? error.message : String(error)}`);
   fail(`Could not open the night: ${error instanceof Error ? error.message : String(error)}`);
 }
 const opened = night as Night;
+let current: Progress | undefined;
+const firstStart = opened.ledger.nightRecords().find(({ event }) => event === "start");
+const stopHeartbeat = log.startHeartbeat(() => current, firstStart === undefined ? Date.now() : Date.parse(firstStart.at));
 
 const items = survey.items.flatMap((item) => {
   const location = survey.locations[item.id];
@@ -157,7 +165,7 @@ try {
         },
         ...(retryGateFrom === undefined ? {} : { retryGateFrom }),
       });
-      await runItem({ itemId: workflowKey, night: opened, steps, wrap });
+      await runItem({ itemId: workflowKey, night: opened, steps, wrap, trace, workflowEvent: (event) => workflowTraceEvent(workflowKey, event) });
     },
     checkpointOf: (key) => {
       const saved = opened.checkpoints.load(key, WORKFLOW_ID);
@@ -179,15 +187,19 @@ try {
     },
     chaosKills: () => readChaos(chaosPath),
     progress: (state) => {
+      current = state;
       replaceFile(currentPath, JSON.stringify(state ?? { step: null, item: null, pid: process.pid, since: new Date().toISOString() }));
     },
   });
-  log.line("INFO", "night", undefined, `shift ended: ${result.reason}`);
+  stopHeartbeat();
+  log.line("SUMMARY", "night", undefined, `shift ended: ${result.reason}`);
+  for (const line of summaryLines(opened.ledger.nightRecords(), opened.ledger.verdicts(), opened.ledger.pauses().length, Date.now())) log.line("SUMMARY", "night", undefined, line);
   process.exitCode = EXIT.ok;
 } catch (error) {
   log.line("ERROR", "night", undefined, error instanceof Error ? error.message : String(error));
   process.exitCode = EXIT.error;
 } finally {
+  stopHeartbeat();
   opened.close();
 }
 // Nothing may keep a finished night alive.

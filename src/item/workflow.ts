@@ -15,7 +15,10 @@ import {
   tool,
   ToolRegistry,
   toolStep,
+  type AgentWorkflowStreamEvent,
   type JsonObject,
+  type TraceEvent,
+  type TraceSink,
 } from "@future-agi/omega-core";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -266,12 +269,15 @@ export interface RunItemOptions {
   readonly steps: ItemSteps;
   /** Wraps each step, for progress lines or the kill test's pauses. */
   readonly wrap?: (name: StepName, run: () => Promise<Bag>) => Promise<Bag>;
+  /** Gets Omega's trace events and, through `workflowEvent`, the workflow's own events. */
+  readonly trace?: TraceSink;
+  readonly workflowEvent?: (event: AgentWorkflowStreamEvent) => TraceEvent;
 }
 
 export type ItemRun = { readonly state: "already-finished" } | { readonly state: "finished"; readonly bag: Bag };
 
 /** Starts the item's workflow, or resumes it from its last good checkpoint. A finished item is not run again. */
-export async function runItem({ itemId, night, steps, wrap = (_name, run) => run() }: RunItemOptions): Promise<ItemRun> {
+export async function runItem({ itemId, night, steps, wrap = (_name, run) => run(), trace, workflowEvent }: RunItemOptions): Promise<ItemRun> {
   const { workflow } = defineWorkflow({
     id: WORKFLOW_ID,
     name: "One work item",
@@ -304,8 +310,9 @@ export async function runItem({ itemId, night, steps, wrap = (_name, run) => run
     );
   }
   const runner = new AgentWorkflowRunner({
-    runtime: new OmegaRuntime({ tools }),
-    onEvent: (event) => {
+    runtime: new OmegaRuntime(trace === undefined ? { tools } : { tools, trace, autoTracing: false }),
+    onEvent: async (event) => {
+      if (trace !== undefined && workflowEvent !== undefined) await trace.record(workflowEvent(event));
       if (event.kind !== "workflow.checkpointed" || event.checkpoint === undefined) return;
       // A failed step keeps the last good checkpoint, so running again retries that step.
       if (event.checkpoint.phase === "failed") return;

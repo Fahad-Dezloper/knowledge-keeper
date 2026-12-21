@@ -1,7 +1,6 @@
 node_modules/
 coverage/
 dist/
-runs/
 .spike-output/
 .env
 .env.*
@@ -11,3 +10,18 @@ runs/
 .DS_Store
 .tirion/
 .work/
+
+# A night's skimmable record is committed: its log, ledger, trace and letter. Nothing else under runs/.
+# These come after the *.log rule above, so night.log is allowed back.
+runs/**
+!runs/*/
+!runs/*/night.log
+!runs/*/ledger.jsonl
+!runs/*/trace.jsonl
+!runs/*/letter.md
+!runs/*/letter.html
+# Old test-run folders, and rehearsals, are never committed.
+runs/items/
+runs/live/
+runs/gate-live-1/
+runs/rehearsal-*/
