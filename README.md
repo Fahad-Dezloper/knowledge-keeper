@@ -1,99 +1,110 @@
 # Knowledge Keeper
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Fahad-Dezloper_knowledge-keeper&metric=alert_status)](https://sonarcloud.io/project/overview?id=Fahad-Dezloper_knowledge-keeper)
+
 > Your most experienced developer is leaving. What happens to the code only they understand?
 
-Overnight, a small crew of agents finds important code with one main author, locks in how it behaves with tests, and recovers why it works that way from the project's history. Every reason must point to evidence. When there is none, the crew writes a question for the author instead of guessing.
+Knowledge Keeper is a crew of agents that works overnight on a repository where most of the important code was written by one person. It picks the functions that one main author owns, that are complex and that the tests barely touch. It locks in how they behave today with new tests, and it recovers *why* they work that way from the project's commits, pull requests and issues. Every reason must quote its source word for word, and code checks that the quote is really there. When there is no evidence, the crew writes a question for the author instead of guessing. In the morning you get a one-page handover letter with every line linked to evidence. The target used here is a fork of [node-archiver](https://github.com/archiverjs/node-archiver) (MIT).
 
-**Status:** one item runs from start to finish with `npm run item`, and with `--publish` the Gatekeeper pushes it to our fork, waits for CI and the SonarQube gate, and merges or parks it. The night and the letter are not built yet. This repository also holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
+## How it works, in three minutes
 
-## Setup
+```
+select -> investigate -> verify -> write -> check -> publish -> gate -> merge -> record
+```
 
-Needs Node 22.18 or newer (`.nvmrc` names the version used here).
+| Role | Kind | Job |
+|---|---|---|
+| **Surveyor** | Code | Ranks functions by the main author's share (git blame) x complexity x missing coverage, plus open SonarQube issues when there are any |
+| **Historian** | Omega agent | Reads the function, its commits and the PRs they name. Proposes behaviours to lock in, with reasons that quote a source exactly |
+| **Skeptic** | Omega agent, a different model | Tries to reject each reason. Historian -> Skeptic is a real Omega handoff |
+| **Quote checker** | Code | Has the final word: a quote that is not word for word in the source it names is dropped and becomes a question |
+| **Scribe** | Tirion, headless, inside Omega's sandbox | Writes one test file and one why-note in its own git worktree. The only role that edits files |
+| **Gatekeeper** | Code | Checks the changed paths, runs the target's tests 3 times, breaks each behaviour in a scratch copy to prove its test can fail, opens a PR in the fork, waits for CI and the **SonarQube quality gate** on the exact head commit, sends failures back to Tirion at most twice, then merges or parks |
+| **Letter writer** | Omega agent | Writes the letter from the ledger's facts only. Code deletes any line whose number, link, PR, commit or question is not in the facts, and falls back to a template letter if a required part goes missing |
+
+- **Omega** (`@future-agi/omega-core` 1.7.0) runs the agents, the handoff, the crash-safe workflow, and the sandbox and supervisor that confine Tirion.
+- **Tirion** is the coding agent that writes the tests. It runs headless with a fixed set of variables (`HOME`, `USER`, `PATH`), writes only in its worktree, and reaches only the model's host. Its exit code is never trusted: the crew looks at the files that changed.
+- **SonarQube** is used twice. It helps the Surveyor choose the work, and its quality gate must be `OK` for the PR's exact head commit before anything merges. The gate is the built-in one, unchanged.
+- **Crash safety.** Every outside action logs `intent` before and `done` after in `runs/<night>/ledger.jsonl`. On restart the crew checks the real world (the branch, the PR, the merge) before it repeats anything. Branch names are fixed per item, so a PR is never opened twice. The same command starts and resumes.
+
+The rules that code enforces, and the tests that prove each one, are listed in [docs/FINDINGS.md](docs/FINDINGS.md#spec-section-3-where-each-rule-is-enforced). The design is in [docs/SPEC.md](docs/SPEC.md).
+
+## Setup on a clean Mac
+
+You need:
+
+1. **Node 22.18 or newer.** `.nvmrc` names 22.20.0, the version used here: `nvm install && nvm use`.
+2. **Tirion**, installed at `~/.local/bin/tirion` and signed in.
+3. **Claude Code**, signed in with your own plan (`claude`, then sign in). Or bring an API key you supply: set `KEEPER_MODEL_PROVIDER=api`, a model and its key in `.env` (see `.env.example`). The crew never reads, copies or stores Claude credentials. It only starts the `claude` binary.
+4. **gh**, signed in (`gh auth login`). The crew uses it to read PRs and, with `--publish`, to push, open a PR and merge in your fork only.
+5. **A fork you own** of the target, with GitHub Actions turned on in its Actions tab and SonarQube Cloud automatic analysis on for it.
 
 ```sh
+git clone https://github.com/Fahad-Dezloper/knowledge-keeper.git
+cd knowledge-keeper
 nvm use
 npm ci
 npm run typecheck && npm run lint && npm test
 ```
 
-The tests start and kill real processes and read their start times with `ps`, so run them in a normal terminal, not inside a sandbox that blocks `ps`.
+The tests start and kill real processes and read their start times with `/bin/ps`. Run them in a normal terminal, not inside a sandbox that blocks `ps`.
 
-## What survives a crash
-
-`openNight()` in `src/night.ts` starts and resumes a night. It takes the lock, repairs the ledger, stops leftover processes, and asks the outside world about every action that was started but not confirmed. Only then does work go on.
-
-| File under `runs/` | Holds |
-|---|---|
-| `<night>/ledger.jsonl` | Every outside action: `intent` before, `done` after |
-| `<night>/checkpoints/<item>.json` | The last finished step of each work item |
-| `processes.jsonl` | Every process the crew started, with its start time |
-| `night.lock.<n>` | Who is running. The highest number counts |
-
-`src/kill-and-restart.test.ts` kills a small crew at 35 points across all nine steps, 8 more inside the Gatekeeper's repair round, and in 3 runs that must park, and checks that nothing outside happens twice (no second push, pull request, merge or Scribe round), and that a finished investigation never calls the models again. It runs the same workflow as `npm run item` (`src/item/workflow.ts`), with scripted Historian and Skeptic models and fakes for git, GitHub, SonarQube, Tirion and the checks.
-
-## Choosing the work and checking sources
-
-The target is a clone of our fork in `.work/target/node-archiver`, which git ignores:
+Point the crew at your fork. Every setting and its default is listed in `.env.example`. Set the fork and SonarQube settings in the environment: only the model settings are also read from `.env`.
 
 ```sh
-git clone https://github.com/Fahad-Dezloper/node-archiver.git .work/target/node-archiver
+git clone https://github.com/<you>/node-archiver.git .work/target/node-archiver
 (cd .work/target/node-archiver && npm ci)
+export FORK_REPO=<you>/node-archiver SONAR_ORGANIZATION=<your-org> SONAR_PROJECT_KEY=<your-project-key>
+npm run survey -- --top 30
 ```
+
+The crew refuses to run if any remote of the target clone, or the base of a PR, is anything other than `FORK_REPO`. It never writes to the upstream project.
+
+## Running it
 
 | Command | Does |
 |---|---|
-| `npm run survey -- --top 30` | Ranks the target's functions by main author's share, complexity, coverage from its own tests, and SonarQube issues when SonarQube has data. Writes `.work/survey/<commit>.json` |
-| `npm run evidence -- <item>` | Collects the commits behind one surveyed function and the upstream pull requests they name, into `.work/cache/`. Uses `gh`, read only |
+| `npm run survey -- --top 30` | Ranks the target's functions into `.work/survey/<commit>.json` |
+| `npm run item -- <item>` | One item through investigate, verify, write and check. It never pushes |
+| `npm run item -- <item> --dossier fixtures/verified/core-finalize.json` | The same with a hand-written dossier in place of the models. The dossier must be a `.json` file under `fixtures/` or `.work/` |
+| `npm run item -- <item> --publish` | Adds publish, gate and merge on your fork |
+| `npm run night -- --night 2026-12-22 --hours 6` | The whole night: ranked items one at a time until the deadline, then the letter. Run the same command again after a crash to resume |
+| `scripts/night-with-chaos.sh --night <name> --hours 6` | The night, killed with SIGKILL at a random moment and started again, to show that it recovers |
+| `scripts/pull-the-plug.sh` | The kill test on fakes, in about 12 s. A fake night is killed while the fake Tirion is writing, started again, and checked: no action, outside call or finished step ran twice. Needs no model, network or target |
+| `npm run test:coverage` | All tests with v8 coverage of `src/`. The report goes to `coverage/` (`lcov.info`, an HTML report, a summary). It fails below 80% of lines |
 
-`src/quote-check.ts` keeps a reason only if its exact quote, ignoring whitespace, is in the commit, pull request or issue it names. Every other reason becomes a question for the author. Settings and their defaults are in `.env.example`, and no token is needed.
+Exit codes of `npm run item`: 0 finished, 1 error, 2 no model, 3 Tirion's result unknown (run again), 75 paused for a usage limit (run again after the reset). `npm run night` waits out a usage limit by itself, and exits 73 if another copy holds the lock.
 
-## One item: `npm run item`
+## Where the logs and the letter are
 
-```sh
-npm run item -- core-finalize
-npm run item -- core-finalize --dossier fixtures/verified/core-finalize.json
-```
+Everything about one night is in `runs/<night>/`:
 
-| Step | Who | What |
-|---|---|---|
-| investigate | Historian, then Skeptic | Two Omega agents with a real Omega handoff, by default on Claude Code (`src/crew/claude-code-provider.ts`). The Historian proposes behaviours and reasons with exact quotes. The Skeptic tries to reject each reason. Commit and pull request text reaches them only as marked, untrusted data |
-| verify | Code | The quote checker has the final word. A reason it refuses becomes a question for the main author, and so does a quote shorter than 4 words or 20 characters |
-| write | Scribe: headless Tirion under Omega | Writes one test file and one why-note in its own git worktree, `.work/worktrees/<item>` on branch `keeper/<item>` |
-| check | Code | Only `test/**` and `docs/why/**` changed, the target's tests pass three times, and each new test fails when the behaviour it names is broken in a scratch copy |
-
-- **It never pushes, opens a pull request or merges.** It ends with a `parked` verdict that says so.
-- **The same command resumes.** Finished steps are skipped, and a Tirion session that ended without a result continues.
-- **Models come from the operator's own Claude Code sign-in by default.** The Historian and the Skeptic run through the unmodified `claude` CLI (`claude -p`, no tools), which uses the plan you signed in with. The crew never reads, copies or stores Claude credentials. It only starts the binary and checks sign-in with `claude auth status --json`. If Claude Code is not found or not signed in, the command says so and stops before the Historian, having written nothing.
-- **Anyone else brings their own sign-in or key.** Sign in to your own Claude Code, or set `KEEPER_MODEL_PROVIDER=api` with a model and its key in the environment or `.env`. See `.env.example` for the names.
-- **`--night <name>` and `--round <n>`** run the item again, in a separate ledger or as a new Scribe round in a new worktree and branch, without touching an earlier run.
-- **`--dossier` skips the models.** It takes a hand-written VerifiedDossier, whose quotes still go through the quote checker.
-- **Where it must run.** The Scribe starts Tirion in Omega's macOS sandbox, which cannot start inside another sandbox, so run it from a normal terminal. It also needs a signed-in `tirion` and uses model quota.
-- **Exit codes:** 0 finished, 2 no model (Claude Code not found or not signed in), 3 Tirion's result is unknown (run again), 75 paused for a model usage limit (run again after the reset).
-
-## The gate: `npm run item -- <item> --publish`
-
-| Step | What |
+| File | Holds |
 |---|---|
-| publish | Pushes `keeper/<item>` to our fork with a normal push, then opens a pull request in the fork into `master`. Before opening, it looks up open, closed and merged pull requests for that branch, so a restart never opens a second one |
-| gate | For the pull request's current head commit: every file GitHub shows is under `test/**` or `docs/why/**`; GitHub Actions is green for that commit; SonarQube's quality gate is `OK` for an analysis of that commit. A failure goes back to the Scribe as a new round in the same worktree, at most twice. No checks, no analysis or no answer in time parks the item: it is never a pass |
-| merge | Checks rule 5 once more on what the earlier steps saved, merges with a merge commit at that exact head, and reads the pull request back to confirm it |
+| `night.log` | One line per event (`ISO-time LEVEL step item message`), heartbeats, `CHAOS` and `RESUME` lines, and a summary block at the end |
+| `ledger.jsonl` | Append-only. Every outside action (`intent`, `done`), every verdict, and the night's starts, resumes, crashes, pauses and stops |
+| `trace.jsonl` | The Omega trace of the workflow and the agents |
+| `letter.md`, `letter.html` | The morning letter: summary; what is safe now; what needs you; questions for the main author; what looks wrong; what failed, including crashes; before and after test counts; details folded below. The HTML page is self-contained |
 
-- **One repository only.** `FORK_REPO` (default `Fahad-Dezloper/node-archiver`) is the only place the crew writes. It refuses to run if any remote of the target clone, or the base of a pull request, is anything else, and the upstream `archiverjs/*` is refused outright.
-- **Writes go through an allow-list** (`src/gh-writer.ts`): a normal push of one commit to a `keeper/*` branch of the fork, opening a pull request in the fork, reading its files and checks, and a merge-commit merge at a given head. Everything else, such as closing, commenting, deleting a branch or changing settings, is refused before `git` or `gh` starts. `src/gh.ts` stays read-only.
-- **Waits** are set with `CI_APPEAR_MS`, `CI_WAIT_MS`, `SONAR_WAIT_MS` (each 30 minutes by default, 10 for CI to appear) and `POLL_MS`. SonarQube is read without a token from `api/project_pull_requests/list` and `api/qualitygates/project_status`.
-- `npm run bad-pr-demo -- <slug>` pushes a deliberately bad change (it edits `README.md`) through the same publish, gate and merge steps, with the local checks bypassed on purpose, to show that the Gatekeeper blocks and parks it. Close that pull request and delete its branch yourself afterwards: the allow-list cannot.
+`runs/processes.jsonl` lists every process the crew started, with its start time, so a restart can stop leftovers without ever killing an unrelated process.
 
-## Spikes
+## Honest limitations
 
-| Command | Question | Needs |
-|---|---|---|
-| `npm run spike:1` | Does Tirion run inside Omega's `LocalSandbox` with its saved sign-in? | macOS, a signed-in `tirion`; uses model quota |
-| `npm run spike:2` | Does a session with our own id continue after a kill? | The same |
-| `npm run spike:3` | Does an Omega workflow resume after SIGKILL without repeating finished steps? | Nothing extra |
-| `npm run spike:4` | Do Omega's timeout and cancel stop Tirion's Claude processes too? | The same as `spike:1` |
-| `npm run spike:5` | Can a restart stop a Tirion that outlived its crew? | The same as `spike:1` |
-| `npm run spike:6` | Can a headless Tirion start Tirion's shared background service? | The same as `spike:1` |
-| `npm run spike:7` | What is the tightest shell sandbox and network setup the Scribe can use? | The same as `spike:1` |
+- **No real PR has merged yet.** In the rehearsal, CI passed on the fork, but SonarQube analysed only an older head of the PR, so the gate never passed. The crew waits and parks rather than merging without a gate. Merge, repair rounds and the bad-PR demo are tested with fakes only. See [FINDINGS](docs/FINDINGS.md).
+- **Time per item is not measured yet**, because no item has finished the gate. The steps before the gate took about 2.8 minutes in the rehearsal.
+- **A PR that only adds tests has little new source code**, so SonarQube's coverage condition may not apply to it. There the gate judges the quality of the test code, and the crew's own checks (allowed paths, tests x3, can-fail) carry the rest.
+- **Tirion's own shell sandbox does not start inside Omega's.** Tirion runs with Omega's limits only. It also needs read access to `~/Library/Keychains` for the Claude sign-in. Omega's egress allow-list limits the network to the model's host, as spike 7 measured.
+- **macOS only.** The sandbox, `caffeinate` and the process search were run on macOS. Linux is covered by sample data only.
+- **Cost is not measured** on the Claude Code route, so the letter leaves it out.
+- **Spikes are experiments.** `spikes/` holds the throwaway scripts that tested the riskiest assumptions (`npm run spike:1` to `spike:7`). They need a signed-in Tirion and use model quota. Only `spikes/03-crash-safe-workflow.test.ts` runs in `npm test`. They are outside `src/` and are not counted in the coverage figure.
+- **Coverage.** Line coverage of `src/` is 80.8%, measured with `npm run test:coverage` on Dec 21, 2026. Nothing under `src/` is excluded except the test files themselves. The command-line entry points (`src/*-cli.ts`, `src/bad-pr-demo.ts`) and the test helpers that run as child processes (`src/testing/fake-tirion.ts`, `crew-child.ts`, `fake-claude.ts`, `lock-child.ts`) are counted, but they show 0% because tests run them in separate processes, which v8 coverage in Vitest does not follow.
+
+## Built with
+
+- **Tirion** wrote the product code: the crew, its tests and the scripts in this repository.
+- **Claude Code** was used for planning, for writing Tirion's prompts (they are in [docs/PROMPTS.md](docs/PROMPTS.md)) and for review.
+- **Omega** (`@future-agi/omega-core`, `-sdk`, `-memory` 1.7.0) runs the agents, the handoff, the workflow and the sandbox.
+- **SonarQube Cloud** checks this repository on every push to `main`, and it gates every PR the crew opens on the target.
 
 ## License
 
