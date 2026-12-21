@@ -158,4 +158,41 @@ describe("ledger", () => {
     expect(readLedger(path)).toEqual([]);
     expect(existsSync(path)).toBe(false);
   });
+
+  describe("night records", () => {
+    const B = "b".repeat(40);
+    it("keeps starts, items, crashes and measures across restarts without touching actions or verdicts", () => {
+      const first = open();
+      first.night({ event: "start", pid: 42, hours: 6, deadline: "2026-12-22T06:00:00.000Z", maxItems: 2 });
+      first.intent("core", "push", push);
+      first.night({ event: "item-start", itemId: "core", key: "core", attempt: "first" });
+      first.night({ event: "crash", source: "chaos", killedAt: "2026-12-22T01:00:00.000Z", step: "write", itemId: "core" });
+      first.night({ event: "resume", pid: 43 });
+      first.night({ event: "measure", phase: "before", commit: B, tests: { passes: 120, failures: 0, pending: 2 } });
+      first.night({ event: "item-end", itemId: "core", key: "core#retry", attempt: "retry-gate", durationMs: 61_000, outcome: "parked" });
+      first.night({ event: "stop", reason: "deadline" });
+      const again = open();
+      expect(again.nightRecords().map(({ event }) => event)).toEqual(["start", "item-start", "crash", "resume", "measure", "item-end", "stop"]);
+      expect(again.nightRecords()[0]).toMatchObject({ type: "night", deadline: "2026-12-22T06:00:00.000Z" });
+      expect(again.openActions()).toHaveLength(1);
+      expect(again.verdictFor("core")).toBeUndefined();
+    });
+
+    it("refuses a record without the fields its event needs, or with unknown fields, and writes nothing", () => {
+      const ledger = open();
+      ledger.night({ event: "stop", reason: "finished" });
+      const before = readFileSync(path, "utf8");
+      expect(() => ledger.night({ event: "item-end", itemId: "core", key: "core", attempt: "first", outcome: "merged" })).toThrow(/durationMs/);
+      expect(() => ledger.night({ event: "start", pid: 1, hours: 6 })).toThrow(/deadline/);
+      expect(() => ledger.night({ event: "measure", phase: "after", commit: B, tests: { passes: 1, failures: 0, pending: 0, skipped: 1 } as never })).toThrow();
+      expect(() => ledger.night({ event: "item-start", itemId: "core", key: "../core", attempt: "first" })).toThrow();
+      expect(() => ledger.night({ event: "cost", usd: 1.5 })).toThrow(/provider/);
+      expect(readFileSync(path, "utf8")).toBe(before);
+    });
+
+    it("hides secrets in night records too", () => {
+      open().night({ event: "skip", itemId: "core", reason: "gh said planted-secret and ghp_abcdefghijklmnopqrstuvwxyz0123" });
+      expect(readFileSync(path, "utf8")).not.toMatch(/planted-secret|ghp_/);
+    });
+  });
 });
