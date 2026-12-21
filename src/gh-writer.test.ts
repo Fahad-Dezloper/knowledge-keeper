@@ -52,6 +52,7 @@ describe("assertAllowedGh", () => {
     ["annotations", api("GET", `${R}/check-runs/123/annotations?per_page=50`)],
     ["opening a pull request", api("POST", `${R}/pulls`, "-f", "title=Lock in x", "-f", "body=a\nb", "-f", "head=keeper/core-append", "-f", "base=master")],
     ["a merge commit at the head", api("PUT", `${R}/pulls/12/merge`, "-f", "merge_method=merge", "-f", `sha=${SHA}`)],
+    ["the same merge with its fields in another order", api("PUT", `${R}/pulls/12/merge`, "-f", `sha=${SHA}`, "-f", "merge_method=merge")],
   ])("allows %s", (_why, argv) => {
     expect(() => {
       assertAllowedGh(argv, TARGET);

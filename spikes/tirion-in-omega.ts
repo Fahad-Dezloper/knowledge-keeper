@@ -8,6 +8,7 @@ import {
   SubagentSupervisor,
   type SubagentSessionRecord,
 } from "@future-agi/omega-core";
+import { FIXED_PATH, findTool } from "../src/fixed-path.ts";
 import { expandHome, RESULT_FILE, TIRION, TIRION_NEEDS } from "../src/scribe/tirion-profile.ts";
 import { readTirionResult, type TirionResultRead } from "../src/tirion-result.ts";
 
@@ -28,7 +29,7 @@ export function pickEnv(names: readonly string[]): Record<string, string> {
 export function createTempRepo(prefix: string): string {
   const repo = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   const git = (...args: string[]): void => {
-    execFileSync("git", ["-c", "user.name=spike", "-c", "user.email=spike@example.invalid", ...args], { cwd: repo });
+    execFileSync(findTool("git"), ["-c", "user.name=spike", "-c", "user.email=spike@example.invalid", ...args], { cwd: repo, env: { ...process.env, PATH: FIXED_PATH } });
   };
   git("init", "-q", "-b", "main");
   git("commit", "-q", "--allow-empty", "-m", "init");

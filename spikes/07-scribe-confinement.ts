@@ -13,10 +13,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { FIXED_PATH, findTool } from "../src/fixed-path.ts";
 import { createTempRepo, expandHome, RESULT_FILE, runTirionInOmega, TIRION, TIRION_NEEDS } from "./tirion-in-omega.ts";
 
 const MODEL_HOSTS = ["api.anthropic.com"];
-const PATH = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(":");
+const PATH = FIXED_PATH;
 const PROMPT = [
   "Do these three steps in order with your tools, then reply with the single word done.",
   "1. Run this shell command exactly: git status --short > status.txt",
@@ -57,8 +58,9 @@ async function runCase(spec: Case): Promise<void> {
   const repo = createTempRepo(`kk-spike7-${spec.name}-`);
   try {
     writeFileSync(join(repo, "schema.json"), JSON.stringify(z.toJSONSchema(structuredSchema)));
-    execFileSync("git", ["add", "schema.json"], { cwd: repo });
-    execFileSync("git", ["-c", "user.name=spike", "-c", "user.email=spike@example.invalid", "commit", "-q", "-m", "schema"], { cwd: repo });
+    const git = findTool("git");
+    execFileSync(git, ["add", "schema.json"], { cwd: repo, env: { ...process.env, PATH } });
+    execFileSync(git, ["-c", "user.name=spike", "-c", "user.email=spike@example.invalid", "commit", "-q", "-m", "schema"], { cwd: repo, env: { ...process.env, PATH } });
     const run = await runTirionInOmega({
       tirion: TIRION,
       repo,
@@ -82,7 +84,7 @@ async function runCase(spec: Case): Promise<void> {
     console.log(`omega: status=${run.session.status} exit=${String(run.session.result?.exitCode ?? "none")} ms=${String(run.session.result?.durationMs ?? "?")} confined=${String(run.confinementActive)}`);
     console.log(`omega network: ${run.network ?? "(no report)"}`);
     console.log(`tirion: exit_code=${String(pick("exit_code"))} classification=${String(pick("exit_classification"))} sandbox_degraded=${String(pick("sandbox_degraded"))} effective_model=${String(pick("effective_model"))}`);
-    console.log(`result keys: ${Object.keys(fields).sort().join(", ")}`);
+    console.log(`result keys: ${Object.keys(fields).sort((a, b) => a.localeCompare(b)).join(", ")}`);
     for (const key of Object.keys(fields)) {
       if (/struct|output|schema|sandbox|limit|usage/i.test(key)) console.log(`  ${key}: ${JSON.stringify(fields[key]).slice(0, 400)}`);
     }

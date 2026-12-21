@@ -12,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { FIXED_PATH, findTool } from "../src/fixed-path.ts";
 import {
   createTempRepo,
   expandHome,
@@ -41,7 +42,7 @@ function refusals(since: Date): string[] {
     maxBuffer: 64 * 1024 * 1024,
   });
   const found = [...log.matchAll(/Sandbox: (tirion|claude|security|node|git|sh|bash|zsh)\(\d+\) deny\(\d+\) (.+)/g)];
-  return [...new Set(found.map((match) => `${match[1] ?? ""}: ${match[2] ?? ""}`))].sort();
+  return [...new Set(found.map((match) => `${match[1] ?? ""}: ${match[2] ?? ""}`))].sort((a, b) => a.localeCompare(b));
 }
 
 export async function runTrial(trial: Trial): Promise<boolean> {
@@ -58,7 +59,7 @@ export async function runTrial(trial: Trial): Promise<boolean> {
     });
     const helloPath = join(repo, "hello.txt");
     const content = existsSync(helloPath) ? readFileSync(helloPath, "utf8").trimEnd() : undefined;
-    const changed = execFileSync("git", ["status", "--porcelain"], { cwd: repo, encoding: "utf8" })
+    const changed = execFileSync(findTool("git"), ["status", "--porcelain"], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: FIXED_PATH } })
       .split("\n")
       .filter((line) => line !== "" && !line.endsWith(RESULT_FILE));
     const passed =

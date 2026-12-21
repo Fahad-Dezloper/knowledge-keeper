@@ -20,6 +20,22 @@ it("joins one person's names and addresses, and keeps other people apart", () =>
   for (const id of people.values()) expect(id).toMatch(/^person-\d+$/);
 });
 
+it("gives the same grouping whatever order the identities come in", () => {
+  const identities = [
+    { name: "Zed", email: "z@example.invalid" },
+    { name: "zed", email: "Ä@example.invalid" },
+    { name: "Ärne", email: "Ä@example.invalid" },
+    { name: "bob", email: "b@example.invalid" },
+  ];
+  const groups = (people: Map<string, string>): string[][] => {
+    const byId = new Map<string, string[]>();
+    for (const [key, id] of people) byId.set(id, [...(byId.get(id) ?? []), key]);
+    return [...byId.values()].map((keys) => keys.sort((a, b) => a.localeCompare(b))).sort((a, b) => (a[0] ?? "").localeCompare(b[0] ?? ""));
+  };
+  expect(groups(mergeIdentities(identities))).toEqual(groups(mergeIdentities([...identities].reverse())));
+  expect(groups(mergeIdentities(identities))).toHaveLength(2);
+});
+
 it("reads GitHub noreply addresses with and without the number", () => {
   expect(noreplyLogin("29139614+Renovate-Bot@users.noreply.github.com")).toBe("renovate-bot");
   expect(noreplyLogin("quillfeather@users.noreply.github.com")).toBe("quillfeather");

@@ -72,7 +72,7 @@ export async function changedSince(dir: string, baseCommit: string, run: RunComm
     .split("\0")
     .filter((entry) => entry.length > 3)
     .map((entry) => entry.slice(3));
-  return [...new Set([...committed, ...pending].filter(Boolean))].sort();
+  return [...new Set([...committed, ...pending].filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 /** Commits whatever the Scribe left, as the crew. Returns the head commit. Committing nothing is fine. */

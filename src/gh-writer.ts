@@ -98,8 +98,9 @@ function parseFields(fields: readonly string[]): Map<string, string> {
 }
 
 function expectKeys(pairs: ReadonlyMap<string, string>, keys: readonly string[]): void {
-  const given = [...pairs.keys()].sort();
-  if (given.join() !== [...keys].sort().join()) throw new WriteRefused(`fields must be exactly ${keys.join(", ")}`);
+  const byText = (a: string, b: string): number => a.localeCompare(b);
+  const given = [...pairs.keys()].sort(byText);
+  if (given.join() !== [...keys].sort(byText).join()) throw new WriteRefused(`fields must be exactly ${keys.join(", ")}`);
 }
 
 const repoRefSchema = z.object({ full_name: z.string() }).nullable();

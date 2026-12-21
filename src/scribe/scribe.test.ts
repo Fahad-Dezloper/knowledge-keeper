@@ -96,6 +96,17 @@ function target(): { repo: GitFixture; base: string; worktree: string } {
   return { repo, base, worktree: join(outside, "core-append") };
 }
 
+describe("changedSince", () => {
+  it("lists committed and pending changes once each, in alphabetical order whatever the case", async () => {
+    const { repo, base } = target();
+    repo.commit({ name: "A", email: "a@example.invalid" }, "more", { "test/b.js": "b\n", "lib/core.js": "export const x = 2;\n" });
+    writeFileSync(join(repo.dir, "Zeta.md"), "z");
+    writeFileSync(join(repo.dir, "alpha.md"), "a");
+    writeFileSync(join(repo.dir, "lib", "core.js"), "export const x = 3;\n");
+    expect(await changedSince(repo.dir, base)).toEqual(["alpha.md", "lib/core.js", "test/b.js", "Zeta.md"]);
+  });
+});
+
 describe("ensureWorktree", () => {
   it("makes the item's worktree on its fixed branch once, links node_modules, and reuses it", async () => {
     const { repo, base, worktree } = target();

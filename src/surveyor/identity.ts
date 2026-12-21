@@ -30,7 +30,7 @@ export function mergeIdentities(identities: readonly Identity[]): Map<string, st
   };
   const union = (a: string, b: string): void => {
     for (const token of [a, b]) if (!parent.has(token)) parent.set(token, token);
-    const [ra, rb] = [find(a), find(b)].sort();
+    const [ra, rb] = [find(a), find(b)].sort((x, y) => x.localeCompare(y));
     if (ra !== undefined && rb !== undefined) parent.set(rb, ra);
   };
   const keyOf = ({ name, email }: Identity): string => `${name} <${email}>`;

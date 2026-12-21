@@ -3,6 +3,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { FIXED_PATH, findTool } from "../fixed-path.ts";
+
+const GIT = findTool("git");
 
 export interface Author {
   readonly name: string;
@@ -18,11 +21,12 @@ export class GitFixture {
 
   git(author: Author | undefined, ...args: string[]): string {
     const who = author ?? { name: "Fixture", email: "fixture@example.invalid" };
-    return execFileSync("git", args, {
+    return execFileSync(GIT, args, {
       cwd: this.dir,
       encoding: "utf8",
       env: {
         ...process.env,
+        PATH: FIXED_PATH,
         GIT_AUTHOR_NAME: who.name,
         GIT_AUTHOR_EMAIL: who.email,
         GIT_COMMITTER_NAME: who.name,
