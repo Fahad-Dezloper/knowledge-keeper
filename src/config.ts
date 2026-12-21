@@ -13,6 +13,18 @@ export interface KeeperConfig {
   readonly upstreamRepo: string;
   /** Scratch space for coverage, caches and survey output. Ignored by git. */
   readonly workDir: string;
+  /** The only repository the crew ever writes to, and the branch its pull requests go into. */
+  readonly fork: { readonly repo: string; readonly baseBranch: string };
+  /** How long the Gatekeeper waits, in milliseconds. */
+  readonly gate: {
+    /** For CI checks to appear on the head commit. None by then is recorded as "no checks", never a pass. */
+    readonly ciAppearMs: number;
+    /** For the checks that appeared to finish. */
+    readonly ciWaitMs: number;
+    /** For SonarQube to analyse the head commit. */
+    readonly sonarWaitMs: number;
+    readonly pollMs: number;
+  };
 }
 
 export const DEFAULTS = {
@@ -21,7 +33,16 @@ export const DEFAULTS = {
   SONAR_PROJECT_KEY: "Fahad-Dezloper_node-archiver",
   TARGET_DIR: ".work/target/node-archiver",
   UPSTREAM_REPO: "archiverjs/node-archiver",
+  FORK_REPO: "Fahad-Dezloper/node-archiver",
+  BASE_BRANCH: "master",
+  CI_APPEAR_MS: "600000",
+  CI_WAIT_MS: "1800000",
+  SONAR_WAIT_MS: "1800000",
+  POLL_MS: "30000",
 } as const;
+
+/** The upstream project's owner. The crew never writes anywhere under it. */
+const UPSTREAM_OWNER = "archiverjs";
 
 const REPO = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 const KEY = /^[A-Za-z0-9._:-]+$/;
@@ -47,10 +68,31 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
   if (!KEY.test(projectKey)) throw new Error("SONAR_PROJECT_KEY has characters a SonarQube key cannot have");
   const upstreamRepo = pick(env, "UPSTREAM_REPO");
   if (!REPO.test(upstreamRepo)) throw new Error("UPSTREAM_REPO must look like owner/name");
+  const forkRepo = pick(env, "FORK_REPO");
+  if (!REPO.test(forkRepo)) throw new Error("FORK_REPO must look like owner/name");
+  if (forkRepo.toLowerCase() === upstreamRepo.toLowerCase() || forkRepo.toLowerCase().startsWith(`${UPSTREAM_OWNER}/`)) {
+    throw new Error("FORK_REPO must be our fork, never the upstream repository");
+  }
+  const baseBranch = pick(env, "BASE_BRANCH");
+  if (!/^[A-Za-z0-9._-]+$/.test(baseBranch) || baseBranch.startsWith("keeper")) throw new Error("BASE_BRANCH must be a plain branch name");
   return {
     sonar: { hostUrl, organization, projectKey },
     targetDir: resolve(cwd, pick(env, "TARGET_DIR")),
     upstreamRepo,
     workDir: resolve(cwd, ".work"),
+    fork: { repo: forkRepo, baseBranch },
+    gate: {
+      ciAppearMs: duration(env, "CI_APPEAR_MS"),
+      ciWaitMs: duration(env, "CI_WAIT_MS"),
+      sonarWaitMs: duration(env, "SONAR_WAIT_MS"),
+      pollMs: duration(env, "POLL_MS"),
+    },
   };
+}
+
+function duration(env: NodeJS.ProcessEnv, name: "CI_APPEAR_MS" | "CI_WAIT_MS" | "SONAR_WAIT_MS" | "POLL_MS"): number {
+  const text = pick(env, name);
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || !Number.isSafeInteger(value) || value < 1) throw new Error(`${name} must be a whole number of milliseconds`);
+  return value;
 }

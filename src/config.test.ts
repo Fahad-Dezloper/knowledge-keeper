@@ -8,7 +8,13 @@ it("uses our fork's defaults", () => {
     targetDir: "/repo/.work/target/node-archiver",
     upstreamRepo: "archiverjs/node-archiver",
     workDir: "/repo/.work",
+    fork: { repo: "Fahad-Dezloper/node-archiver", baseBranch: "master" },
+    gate: { ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 1_800_000, pollMs: 30_000 },
   });
+});
+
+it("takes the gate's waits from the environment", () => {
+  expect(loadConfig({ SONAR_WAIT_MS: "60000", POLL_MS: "5" }, "/repo").gate).toEqual({ ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 60_000, pollMs: 5 });
 });
 
 it("takes the base URL, organization, project and target from the environment", () => {
@@ -24,6 +30,14 @@ it.each([
   [{ SONAR_HOST_URL: "https://user:secret@sonar.example.com" }, /credentials/],
   [{ SONAR_ORGANIZATION: "a&b=c" }, /SONAR_ORGANIZATION/],
   [{ UPSTREAM_REPO: "../../etc" }, /owner\/name/],
+  [{ FORK_REPO: "archiverjs/node-archiver" }, /never the upstream/],
+  [{ FORK_REPO: "ArchiverJS/Node-Archiver" }, /never the upstream/],
+  [{ FORK_REPO: "archiverjs/anything-else" }, /never the upstream/],
+  [{ FORK_REPO: "acme/tool", UPSTREAM_REPO: "acme/tool" }, /never the upstream/],
+  [{ FORK_REPO: "no-slash" }, /owner\/name/],
+  [{ BASE_BRANCH: "keeper/x" }, /BASE_BRANCH/],
+  [{ SONAR_WAIT_MS: "soon" }, /SONAR_WAIT_MS/],
+  [{ POLL_MS: "0" }, /POLL_MS/],
 ])("refuses a bad setting %j", (env, message) => {
   expect(() => loadConfig(env, "/repo")).toThrow(message);
 });
