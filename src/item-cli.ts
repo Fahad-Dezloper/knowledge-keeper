@@ -1,9 +1,11 @@
 /**
- * npm run item -- <item id> [--dossier <file>]
+ * npm run item -- <item id> [--dossier <file>] [--publish]
  *
  * Runs one surveyed item from start to finish: Historian -> Skeptic -> quote checker -> Scribe -> checks.
- * It never pushes, opens a pull request or merges. Run the same command again to resume: finished steps
- * are skipped, and a Scribe session that ended without a result continues.
+ * Without --publish it never pushes, opens a pull request or merges. With --publish the Gatekeeper takes
+ * over: it pushes keeper/<item> to our fork only, opens the pull request there, waits for CI and the
+ * SonarQube gate on the exact head commit, sends failures back to the Scribe at most twice, and merges or
+ * parks. Run the same command again to resume: finished steps and outside actions are never repeated.
  *
  * `--dossier` takes a hand-written VerifiedDossier in place of the Historian and the Skeptic. Its quotes
  * still go through the quote checker.
@@ -24,7 +26,11 @@ import { investigate } from "./crew/investigate.ts";
 import type { InvestigationInput } from "./crew/packet.ts";
 import { collectEvidence, type Evidence } from "./evidence/collect.ts";
 import type { Source } from "./evidence/sources.ts";
+import { createCiPort, createGitHubPort, createGitPort } from "./gate/github-ports.ts";
+import { createSonarGate } from "./gate/sonar-gate.ts";
 import { GhReader } from "./gh.ts";
+import { GitHubWriter } from "./gh-writer.ts";
+import { guardTargetClone } from "./target-guard.ts";
 import { createItemSteps, runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
 import { createModelProviders, loadModelConfig } from "./model-config.ts";
 import { openNight } from "./night.ts";
@@ -38,11 +44,16 @@ import type { SurveyResult } from "./surveyor/survey.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { dossier: { type: "string" }, night: { type: "string", default: "items" }, round: { type: "string", default: "1" } },
+  options: { dossier: { type: "string" }, night: { type: "string", default: "items" }, round: { type: "string", default: "1" }, publish: { type: "boolean", default: false } },
 });
+const publish = values.publish;
 const round = Number(values.round);
 if (!Number.isInteger(round) || round < 1 || round > 99) {
   console.error("--round must be a whole number from 1 to 99");
+  process.exit(1);
+}
+if (publish && round !== 1) {
+  console.error("--publish starts at round 1: the Gatekeeper runs the repair rounds itself");
   process.exit(1);
 }
 const itemId = positionals[0];
@@ -53,6 +64,15 @@ if (itemId === undefined) {
 
 const config = loadConfig();
 const root = process.cwd();
+if (publish) {
+  // Before anything runs: the target clone must point at our fork and nothing else.
+  try {
+    await guardTargetClone(config.targetDir, config.fork.repo);
+  } catch (error) {
+    console.error(`Refusing to publish: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+}
 const commit = (await runChecked(runCommand, "git", ["rev-parse", "HEAD"], { cwd: config.targetDir })).trim();
 const survey = JSON.parse(readFileSync(join(config.workDir, "survey", `${commit}.json`), "utf8")) as SurveyResult;
 const surveyed = survey.items.find(({ id }) => id === itemId);
@@ -116,11 +136,17 @@ const USER = process.env["USER"] ?? "";
 const refuse = (what: string) => (): never => {
   throw new Error(`npm run item never ${what}`);
 };
+const writer = new GitHubWriter({ fork: config.fork.repo, baseBranch: config.fork.baseBranch, targetDir: config.targetDir });
+const outside: Pick<Ports, "git" | "github" | "sonar" | "ci"> = publish
+  ? { git: createGitPort(writer), github: createGitHubPort(writer), ci: createCiPort(writer), sonar: createSonarGate({ hostUrl: config.sonar.hostUrl, projectKey: config.sonar.projectKey }) }
+  : {
+      git: { remoteHead: refuse("reads remote branches without --publish"), push: refuse("pushes without --publish") },
+      github: { pullRequests: refuse("looks up pull requests without --publish"), openPullRequest: refuse("opens pull requests without --publish"), merge: refuse("merges without --publish"), pullFiles: refuse("reads pull requests without --publish") },
+      sonar: { gate: refuse("polls the quality gate without --publish") },
+      ci: { checks: refuse("reads CI without --publish") },
+    };
 const ports: Ports = {
-  git: { remoteHead: refuse("reads remote branches"), push: refuse("pushes") },
-  github: { pullRequests: refuse("looks up pull requests"), openPullRequest: refuse("opens pull requests"), merge: refuse("merges"), pullFiles: refuse("reads pull requests") },
-  sonar: { gate: refuse("polls the quality gate") },
-  ci: { checks: refuse("reads CI") },
+  ...outside,
   tirion: createRealTirion({ worktreeFor, stateDir: join(config.workDir, "scribe"), env: { HOME, USER, PATH } }),
   investigator: {
     investigate: async () => {
@@ -154,7 +180,9 @@ try {
     night,
     sonar: ports.sonar,
     ci: ports.ci,
-    gate: { timing: config.gate },
+    gate: { timing: config.gate, report: (line) => {
+        console.log(`\n  ${new Date().toISOString().slice(11, 19)} gate: ${line}`);
+      } },
     loadItem: () => item,
     sources: (selected) => (selected.id === itemId ? sources() : Promise.reject(new Error("unexpected item"))),
     models:
@@ -167,7 +195,7 @@ try {
       ensureWorktree({ repo: config.targetDir, dir: worktreeFor(selected.id), itemId: selected.id, baseCommit: selected.baseCommit, branch: `keeper/${selected.id}${suffix}` }),
     round,
     checks: (changes, worktree) => runChecks(changes, worktree, { run: runCommand, env: { PATH, HOME }, scratchRoot: tmpdir() }),
-    publish: false,
+    publish,
     ...(fixedDossier === undefined ? {} : { fixedDossier }),
   });
   const outcome = await runItem({
@@ -204,6 +232,12 @@ try {
   }
   const verdict = night.ledger.verdictFor(itemId);
   console.log(`verdict: ${verdict?.outcome ?? "none"}${verdict !== undefined && "reason" in verdict ? ` (${verdict.reason})` : ""}`);
+  if (verdict !== undefined && "pullRequest" in verdict && verdict.pullRequest !== undefined) {
+    console.log(`pull request: https://github.com/${config.fork.repo}/pull/${String(verdict.pullRequest)} at ${verdict.headCommit ?? "?"}${"rounds" in verdict && verdict.rounds !== undefined ? `, ${String(verdict.rounds)} Scribe rounds` : ""}`);
+  }
+  const merge = night.ledger.action(`${itemId}/merge`);
+  if (merge?.result !== undefined) console.log(`merged: ${JSON.stringify(merge.result)}`);
+  if (publish) console.log(`GitHub writes this run, all through the allow-list: ${writer.started.filter((call) => !call.startsWith("gh GET") && call !== "git ls-remote").join(", ") || "none"}`);
   console.log(`worktree: ${worktreeFor(itemId)}`);
   console.log(`gh calls this run: ${String(gh.calls)}, all GET`);
 } catch (error) {

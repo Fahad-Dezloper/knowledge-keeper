@@ -21,7 +21,8 @@
     "spike:7": "node spikes/07-scribe-confinement.ts",
     "survey": "node src/survey-cli.ts",
     "evidence": "node src/evidence-cli.ts",
-    "item": "node src/item-cli.ts"
+    "item": "node src/item-cli.ts",
+    "bad-pr-demo": "node src/bad-pr-demo.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.7.0",

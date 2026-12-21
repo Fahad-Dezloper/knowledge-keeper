@@ -4,7 +4,7 @@
 
 Overnight, a small crew of agents finds important code with one main author, locks in how it behaves with tests, and recovers why it works that way from the project's history. Every reason must point to evidence. When there is none, the crew writes a question for the author instead of guessing.
 
-**Status:** one item runs from start to finish with `npm run item`. The Gatekeeper (push, pull request, quality gate, merge), the night and the letter are not built yet. This repository also holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
+**Status:** one item runs from start to finish with `npm run item`, and with `--publish` the Gatekeeper pushes it to our fork, waits for CI and the SonarQube gate, and merges or parks it. The night and the letter are not built yet. This repository also holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Setup
 
@@ -29,7 +29,7 @@ The tests start and kill real processes and read their start times with `ps`, so
 | `processes.jsonl` | Every process the crew started, with its start time |
 | `night.lock.<n>` | Who is running. The highest number counts |
 
-`src/kill-and-restart.test.ts` kills a small crew at 32 points across all nine steps and checks that nothing outside happens twice, and that a finished investigation never calls the models again. It runs the same workflow as `npm run item` (`src/item/workflow.ts`), with scripted Historian and Skeptic models and fakes for git, GitHub, SonarQube, Tirion and the checks.
+`src/kill-and-restart.test.ts` kills a small crew at 35 points across all nine steps, 8 more inside the Gatekeeper's repair round, and in 3 runs that must park, and checks that nothing outside happens twice (no second push, pull request, merge or Scribe round), and that a finished investigation never calls the models again. It runs the same workflow as `npm run item` (`src/item/workflow.ts`), with scripted Historian and Skeptic models and fakes for git, GitHub, SonarQube, Tirion and the checks.
 
 ## Choosing the work and checking sources
 
@@ -69,6 +69,19 @@ npm run item -- core-finalize --dossier fixtures/verified/core-finalize.json
 - **`--dossier` skips the models.** It takes a hand-written VerifiedDossier, whose quotes still go through the quote checker.
 - **Where it must run.** The Scribe starts Tirion in Omega's macOS sandbox, which cannot start inside another sandbox, so run it from a normal terminal. It also needs a signed-in `tirion` and uses model quota.
 - **Exit codes:** 0 finished, 2 no model (Claude Code not found or not signed in), 3 Tirion's result is unknown (run again), 75 paused for a model usage limit (run again after the reset).
+
+## The gate: `npm run item -- <item> --publish`
+
+| Step | What |
+|---|---|
+| publish | Pushes `keeper/<item>` to our fork with a normal push, then opens a pull request in the fork into `master`. Before opening, it looks up open, closed and merged pull requests for that branch, so a restart never opens a second one |
+| gate | For the pull request's current head commit: every file GitHub shows is under `test/**` or `docs/why/**`; GitHub Actions is green for that commit; SonarQube's quality gate is `OK` for an analysis of that commit. A failure goes back to the Scribe as a new round in the same worktree, at most twice. No checks, no analysis or no answer in time parks the item: it is never a pass |
+| merge | Checks rule 5 once more on what the earlier steps saved, merges with a merge commit at that exact head, and reads the pull request back to confirm it |
+
+- **One repository only.** `FORK_REPO` (default `Fahad-Dezloper/node-archiver`) is the only place the crew writes. It refuses to run if any remote of the target clone, or the base of a pull request, is anything else, and the upstream `archiverjs/*` is refused outright.
+- **Writes go through an allow-list** (`src/gh-writer.ts`): a normal push of one commit to a `keeper/*` branch of the fork, opening a pull request in the fork, reading its files and checks, and a merge-commit merge at a given head. Everything else, such as closing, commenting, deleting a branch or changing settings, is refused before `git` or `gh` starts. `src/gh.ts` stays read-only.
+- **Waits** are set with `CI_APPEAR_MS`, `CI_WAIT_MS`, `SONAR_WAIT_MS` (each 30 minutes by default, 10 for CI to appear) and `POLL_MS`. SonarQube is read without a token from `api/project_pull_requests/list` and `api/qualitygates/project_status`.
+- `npm run bad-pr-demo -- <slug>` pushes a deliberately bad change (it edits `README.md`) through the same publish, gate and merge steps, with the local checks bypassed on purpose, to show that the Gatekeeper blocks and parks it. Close that pull request and delete its branch yourself afterwards: the allow-list cannot.
 
 ## Spikes
 
