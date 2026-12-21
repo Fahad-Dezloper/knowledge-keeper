@@ -3,7 +3,10 @@
  * one, starts a helper in its own process group without our token (as Tirion does with Claude), and
  * refuses a session that another live process holds.
  *
- *   node fake-tirion.ts <world> <itemId> <round> <sessionId> [--hold]
+ *   node fake-tirion.ts <world> <itemId> <round> <sessionId> [--hold] [--sleep=<ms>] [--why]
+ *
+ * `--sleep` waits that long before the first file, as a slow model would. `--why` also writes the why-note
+ * `docs/why/<itemId>.md`, as the real Scribe must.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,7 +16,10 @@ import { replaceFile } from "../files.ts";
 import { isSameProcess, listProcesses, type ProcessIdentity } from "../processes.ts";
 import { appendJsonLine } from "./jsonl.ts";
 
-const [world, itemId, round, sessionId, hold] = process.argv.slice(2);
+const [world, itemId, round, sessionId, ...flags] = process.argv.slice(2);
+const hold = flags.includes("--hold") ? "--hold" : undefined;
+const sleepMs = Number(flags.find((flag) => flag.startsWith("--sleep="))?.slice("--sleep=".length) ?? "0");
+const why = flags.includes("--why");
 if (world === undefined || itemId === undefined || round === undefined || sessionId === undefined) throw new Error("Missing arguments");
 
 const sessionPath = join(world, "sessions", `${sessionId}.json`);
@@ -40,6 +46,12 @@ replaceFile(sessionPath, JSON.stringify(session));
 const helper = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], { detached: true, stdio: "ignore", env: {} });
 for (const pid of [process.pid, helper.pid]) appendJsonLine(join(world, "pids.jsonl"), pid);
 
+if (sleepMs > 0) await new Promise((resolve) => setTimeout(resolve, sleepMs));
+if (why) {
+  const notes = join(world, "worktrees", itemId, "docs", "why");
+  mkdirSync(notes, { recursive: true });
+  writeFileSync(join(notes, `${itemId}.md`), `# Why ${itemId}\n\nWritten by the fake Scribe.\n`);
+}
 // The first round writes three parts. A repair round adds one file of its own, so its commit differs.
 for (const part of round === "1" ? ["part-1", "part-2", "part-3"] : [`repair-${round}`]) {
   const path = join(tests, `${part}.js`);

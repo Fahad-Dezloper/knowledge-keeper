@@ -44,6 +44,11 @@ export const WORKFLOW_ID = "keeper-item";
 
 export interface ItemDeps {
   readonly itemId: string;
+  /**
+   * The id the ledger's actions, the Scribe's sessions and the branch use. The item's own id, except on a
+   * retry with a new session: `<id>-retry`, which pushes `keeper/<id>-retry`.
+   */
+  readonly key?: string;
   readonly night: Pick<Night, "ledger" | "context" | "checkpoints">;
   readonly sonar: SonarPort;
   readonly ci: CiPort;
@@ -78,10 +83,13 @@ const checkOutcomeSchema = z.union([
   z.object({ ok: z.literal(false), reason: z.string() }).loose(),
 ]);
 
-export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag: Bag) => Promise<Bag> | Bag>> {
+export type ItemSteps = Readonly<Record<StepName, (bag: Bag) => Promise<Bag> | Bag>>;
+
+export function createItemSteps(deps: ItemDeps): ItemSteps {
   const { itemId, night } = deps;
+  const key = deps.key ?? itemId;
   async function act<N extends ActionName>(action: N, detail: ActionDetail<N>): Promise<ActionResult<N>> {
-    const outcome = await runAction(night.ledger, night.context, itemId, action, detail);
+    const outcome = await runAction(night.ledger, night.context, key, action, detail);
     if (outcome.state === "parked") throw new ParkedActionError(`${action} is parked: ${outcome.reason}`);
     return outcome.result;
   }
@@ -114,7 +122,7 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
       const worktree = await deps.prepareWorktree(selected);
       const prompt = buildScribePrompt(selected, verified);
       const round = deps.round ?? 1;
-      const changes = await act("write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt });
+      const changes = await act("write", { round, sessionId: sessionIdFor(key, round), baseCommit: selected.baseCommit, prompt });
       return { changes, worktree };
     },
     check: async (bag) => {
@@ -126,7 +134,7 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
       if (!deps.publish || !checks.ok) return { pull: null };
       const { headCommit } = completeChangeSetSchema.parse(bag["changes"]);
       const verified = verifiedDossierSchema.parse(bag["verified"]);
-      const branch = branchFor(itemId);
+      const branch = branchFor(key);
       await act("push", { branch, commit: headCommit });
       const title = `Lock in ${item(bag).functionName}`;
       const body = [
@@ -141,7 +149,7 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
       const selected = item(bag);
       let changes = completeChangeSetSchema.parse(bag["changes"]);
       let checks: unknown = bag["checks"];
-      const writeIdFor = (round: number): string => actionId(itemId, "write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt: "-" });
+      const writeIdFor = (round: number): string => actionId(key, "write", { round, sessionId: sessionIdFor(key, round), baseCommit: selected.baseCommit, prompt: "-" });
       const judgeDeps = { github: night.context.github, ci: deps.ci, sonar: deps.sonar, timing: deps.gate.timing, clock: deps.gate.clock ?? realClock, ...(deps.gate.report ? { report: deps.gate.report } : {}) };
       const result = await runGate({
         head: pull.headCommit,
@@ -155,7 +163,7 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
           const known = night.ledger.action(writeIdFor(round));
           const prompt = known === undefined ? buildRepairPrompt(selected, round, failures) : parseDetail("write", known.detail).prompt;
           deps.gate.report?.(`repair round ${String(round)}: sending ${String(failures.length)} failure lines back to the Scribe`);
-          changes = await act("write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt });
+          changes = await act("write", { round, sessionId: sessionIdFor(key, round), baseCommit: selected.baseCommit, prompt });
           if (changes.headCommit === head) return { state: "parked", reason: `repair round ${String(round)} changed nothing` };
           const outcome = await deps.checks(changes, worktree);
           checks = outcome;
@@ -225,7 +233,7 @@ function verdictFor(itemId: string, bag: Bag, publish: boolean): Verdict {
 export interface RunItemOptions {
   readonly itemId: string;
   readonly night: Pick<Night, "checkpoints">;
-  readonly steps: Readonly<Record<StepName, (bag: Bag) => Promise<Bag> | Bag>>;
+  readonly steps: ItemSteps;
   /** Wraps each step, for progress lines or the kill test's pauses. */
   readonly wrap?: (name: StepName, run: () => Promise<Bag>) => Promise<Bag>;
 }

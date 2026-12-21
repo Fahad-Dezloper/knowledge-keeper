@@ -64,9 +64,11 @@ export interface FakeOptions {
   readonly sonar?: (pullRequest: number, headCommit: string) => SonarReading;
   /** The files a pull request changes. By default, the files in the item's fake worktree under test/. */
   readonly pullFiles?: readonly string[];
+  /** More arguments for the fake Tirion, such as `--sleep=3000` or `--why`. */
+  readonly tirionFlags?: readonly string[];
 }
 
-export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirionRound, investigation, ci, sonar, pullFiles }: FakeOptions = {}): Ports {
+export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirionRound, investigation, ci, sonar, pullFiles, tirionFlags = [] }: FakeOptions = {}): Ports {
   const change = async (name: string, call: Call): Promise<void> => {
     await pause(`${name}:before`);
     addCall(world, call);
@@ -143,7 +145,7 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
         const at = round === 1 ? "tirion" : "repair:tirion";
         const holdTirion = holdTirionRound === round;
         await pause(`${at}:before`);
-        const args = [FAKE_TIRION, world, itemId, String(round), sessionId, ...(holdTirion ? ["--hold"] : [])];
+        const args = [FAKE_TIRION, world, itemId, String(round), sessionId, ...(holdTirion ? ["--hold"] : []), ...tirionFlags];
         const child = spawn(process.execPath, args, { detached: true, stdio: ["ignore", "ignore", "inherit"], env: { ...env } });
         const exited = new Promise((resolve) => child.once("exit", resolve));
         if (holdTirion) {

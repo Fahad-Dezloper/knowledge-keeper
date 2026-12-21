@@ -4,7 +4,7 @@
  * holds the Skeptic's reply to its verdict schema. Code then reads the Historian's dossier from the
  * transcript and refuses the result if the handoff did not happen.
  */
-import { createOmega, ProviderRegistry, type Message, type ModelProvider } from "@future-agi/omega-core";
+import { createOmega, ProviderRegistry, type Message, type ModelProvider, type TraceSink } from "@future-agi/omega-core";
 import { UsageLimitPause } from "../scribe/report.ts";
 import { dossierSchema, type Dossier } from "../schemas.ts";
 import { createHistorian, HISTORIAN_ID } from "./historian.ts";
@@ -52,14 +52,22 @@ export function dossierFromTranscript(messages: readonly Message[]): unknown {
   }
 }
 
-export async function investigate(input: InvestigationInput, models: CrewModels, options: { readonly signal?: AbortSignal } = {}): Promise<Investigation> {
+export async function investigate(
+  input: InvestigationInput,
+  models: CrewModels,
+  options: { readonly signal?: AbortSignal; readonly trace?: TraceSink } = {},
+): Promise<Investigation> {
   let registry = models.registry;
   if (registry === undefined) {
     registry = new ProviderRegistry();
     registry.register(models.historian);
     if (models.skeptic !== models.historian) registry.register(models.skeptic);
   }
-  const app = createOmega({ providers: registry, agents: [createHistorian(models.historian.id), createSkeptic(models.skeptic.id)] });
+  const app = createOmega({
+    providers: registry,
+    agents: [createHistorian(models.historian.id), createSkeptic(models.skeptic.id)],
+    ...(options.trace === undefined ? {} : { trace: options.trace, autoTracing: false }),
+  });
   let result: Awaited<ReturnType<typeof app.runJson>>;
   try {
     result = await app.runJson(HISTORIAN_ID, buildPacket(input), { maxHandoffs: 1, maxRepairs: 1, ...(options.signal ? { signal: options.signal } : {}) });

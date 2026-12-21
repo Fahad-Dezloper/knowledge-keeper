@@ -15,31 +15,19 @@
  * route), 3 Tirion's result unknown, 75 paused for a usage limit.
  */
 import { readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { runChecks } from "./checks/run-checks.ts";
 import { runChecked, runCommand } from "./command.ts";
 import { loadConfig } from "./config.ts";
+import { assembleItem, createCrew, type CrewOptions } from "./crew/assemble.ts";
 import { checkClaudeSignIn, findClaude } from "./crew/claude-code-provider.ts";
-import { investigate } from "./crew/investigate.ts";
-import type { InvestigationInput } from "./crew/packet.ts";
-import { collectEvidence, type Evidence } from "./evidence/collect.ts";
-import type { Source } from "./evidence/sources.ts";
-import { createCiPort, createGitHubPort, createGitPort } from "./gate/github-ports.ts";
-import { createSonarGate } from "./gate/sonar-gate.ts";
-import { GhReader } from "./gh.ts";
-import { GitHubWriter } from "./gh-writer.ts";
 import { guardTargetClone } from "./target-guard.ts";
-import { createItemSteps, runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
-import { createModelProviders, loadModelConfig } from "./model-config.ts";
+import { runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
+import { loadModelConfig } from "./model-config.ts";
 import { openNight } from "./night.ts";
-import type { Ports } from "./ports.ts";
 import { UnknownResultError } from "./reconcile.ts";
 import { verifiedDossierSchema, type VerifiedDossier, type WorkItem } from "./schemas.ts";
-import { createRealTirion } from "./scribe/real-tirion.ts";
 import { UsageLimitPause } from "./scribe/report.ts";
-import { ensureWorktree } from "./scribe/worktree.ts";
 import type { SurveyResult } from "./surveyor/survey.ts";
 
 const { values, positionals } = parseArgs({
@@ -110,64 +98,23 @@ if (fixedDossier === undefined) {
 }
 const live = fixedDossier === undefined && models.kind === "live" ? models : undefined;
 
-const gh = new GhReader();
-let evidence: Evidence | undefined;
-async function gatherEvidence(): Promise<Evidence> {
-  evidence ??= await collectEvidence(
-    { file: item.file, startLine: location.startLine, endLine: location.endLine, commit: item.baseCommit },
-    { repo: config.targetDir, cacheDir: join(config.workDir, "cache"), upstreamRepo: config.upstreamRepo, gh },
-  );
-  return evidence;
-}
-const sources = async (): Promise<readonly Source[]> => {
-  const { commits, threads } = await gatherEvidence();
-  return [...commits, ...threads];
-};
-
 // Round 1 uses the item's fixed branch. A later round of a single-item run gets its own worktree and branch,
 // so it never continues or overwrites an earlier round's work.
 const suffix = round === 1 ? "" : `-round-${String(round)}`;
-const worktreeFor = (id: string): string => join(config.workDir, "worktrees", `${id}${suffix}`);
-const nodeBin = dirname(process.execPath);
-const PATH = [nodeBin, "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(":");
-const HOME = process.env["HOME"] ?? "";
-const USER = process.env["USER"] ?? "";
-
-const refuse = (what: string) => (): never => {
-  throw new Error(`npm run item never ${what}`);
+const crewOptions: CrewOptions = {
+  mode: "real",
+  config,
+  publish,
+  ...(live === undefined ? {} : { live }),
+  ...(claudePath === undefined ? {} : { claudePath }),
+  track: (id, work) => night.context.processes.track(id, work),
+  worktreeSuffix: suffix,
 };
-const writer = new GitHubWriter({ fork: config.fork.repo, baseBranch: config.fork.baseBranch, targetDir: config.targetDir });
-const outside: Pick<Ports, "git" | "github" | "sonar" | "ci"> = publish
-  ? { git: createGitPort(writer), github: createGitHubPort(writer), ci: createCiPort(writer), sonar: createSonarGate({ hostUrl: config.sonar.hostUrl, projectKey: config.sonar.projectKey }) }
-  : {
-      git: { remoteHead: refuse("reads remote branches without --publish"), push: refuse("pushes without --publish") },
-      github: { pullRequests: refuse("looks up pull requests without --publish"), openPullRequest: refuse("opens pull requests without --publish"), merge: refuse("merges without --publish"), pullFiles: refuse("reads pull requests without --publish") },
-      sonar: { gate: refuse("polls the quality gate without --publish") },
-      ci: { checks: refuse("reads CI without --publish") },
-    };
-const ports: Ports = {
-  ...outside,
-  tirion: createRealTirion({ worktreeFor, stateDir: join(config.workDir, "scribe"), env: { HOME, USER, PATH } }),
-  investigator: {
-    investigate: async () => {
-      if (live === undefined) throw new Error("No model is configured");
-      const text = await runChecked(runCommand, "git", ["show", `${item.baseCommit}:${item.file}`], { cwd: config.targetDir });
-      const input: InvestigationInput = {
-        item,
-        code: { startLine: where.startLine, endLine: where.endLine, text: text.split("\n").slice(where.startLine - 1, where.endLine).join("\n") },
-        sources: await sources(),
-      };
-      const providers = createModelProviders(live, {
-        ...(claudePath === undefined ? {} : { claudePath }),
-        hostEnv: process.env,
-        // Each `claude` child runs under the process registry, like Tirion.
-        track: (work) => night.context.processes.track(itemId, work),
-      });
-      const result = await investigate(input, providers);
-      return { ...result, handoffChain: [...result.handoffChain] };
-    },
-  },
-};
+const crew = createCrew(crewOptions);
+const gh = crew.gh;
+const writer = crew.writer;
+const ports = crew.ports;
+const worktreeFor = crew.worktreeFor;
 
 const night = await openNight({ runsDir: join(root, "runs"), night: values.night, ports, secrets: live?.secrets ?? [] });
 const started: StepName[] = [];
@@ -175,27 +122,13 @@ try {
   if (night.recovery.stopped.some(({ stopped }) => stopped.length > 0)) console.log(`Stopped leftover processes from an earlier run: ${String(night.recovery.stopped.flatMap(({ stopped }) => stopped).length)}`);
   console.log(`${itemId}: ${item.functionName} in ${item.file}:${String(where.startLine)}-${String(where.endLine)} at ${item.baseCommit.slice(0, 12)}`);
   console.log(fixedDossier === undefined ? `models (${live?.route ?? "?"}): Historian ${live?.historian ?? "?"}, Skeptic ${live?.skeptic ?? "?"}` : "dossier: hand-written, Historian and Skeptic not used");
-  const steps = createItemSteps({
-    itemId,
+  const { steps } = assembleItem(crew, crewOptions, item, location, {
     night,
-    sonar: ports.sonar,
-    ci: ports.ci,
-    gate: { timing: config.gate, report: (line) => {
-        console.log(`\n  ${new Date().toISOString().slice(11, 19)} gate: ${line}`);
-      } },
-    loadItem: () => item,
-    sources: (selected) => (selected.id === itemId ? sources() : Promise.reject(new Error("unexpected item"))),
-    models:
-      live === undefined
-        ? { historian: "hand-written", skeptic: "hand-written" }
-        : live.route === "claude-code"
-          ? { historian: `claude-code:${live.historian}`, skeptic: `claude-code:${live.skeptic}` }
-          : { historian: live.historian, skeptic: live.skeptic },
-    prepareWorktree: (selected) =>
-      ensureWorktree({ repo: config.targetDir, dir: worktreeFor(selected.id), itemId: selected.id, baseCommit: selected.baseCommit, branch: `keeper/${selected.id}${suffix}` }),
-    round,
-    checks: (changes, worktree) => runChecks(changes, worktree, { run: runCommand, env: { PATH, HOME }, scratchRoot: tmpdir() }),
     publish,
+    round,
+    report: (line) => {
+      console.log(`\n  ${new Date().toISOString().slice(11, 19)} gate: ${line}`);
+    },
     ...(fixedDossier === undefined ? {} : { fixedDossier }),
   });
   const outcome = await runItem({
@@ -237,9 +170,9 @@ try {
   }
   const merge = night.ledger.action(`${itemId}/merge`);
   if (merge?.result !== undefined) console.log(`merged: ${JSON.stringify(merge.result)}`);
-  if (publish) console.log(`GitHub writes this run, all through the allow-list: ${writer.started.filter((call) => !call.startsWith("gh GET") && call !== "git ls-remote").join(", ") || "none"}`);
+  if (publish && writer !== undefined) console.log(`GitHub writes this run, all through the allow-list: ${writer.started.filter((call) => !call.startsWith("gh GET") && call !== "git ls-remote").join(", ") || "none"}`);
   console.log(`worktree: ${worktreeFor(itemId)}`);
-  console.log(`gh calls this run: ${String(gh.calls)}, all GET`);
+  console.log(`gh calls this run: ${String(gh?.calls ?? 0)}, all GET`);
 } catch (error) {
   if (started.length > 0) console.log("stopped");
   if (error instanceof UsageLimitPause) {
