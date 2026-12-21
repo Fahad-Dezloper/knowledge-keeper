@@ -18,6 +18,9 @@ const STEPS = ["select", "investigate", "verify", "write", "check", "publish", "
 const KILLS: readonly (readonly [point: string, step: string])[] = [
   ...STEPS.flatMap((step) => [[`${step}:start`, step] as const, [`${step}:end`, step] as const]),
   // After the intent is on disk, and after the action but before its done.
+  ["investigate:before", "investigate"],
+  ["investigate:middle", "investigate"],
+  ["investigate:after", "investigate"],
   ["tirion:before", "write"],
   ["tirion:middle", "write"],
   ["tirion:after", "write"],
@@ -27,7 +30,13 @@ const KILLS: readonly (readonly [point: string, step: string])[] = [
   ["open-pr:after", "publish"],
   ["merge:before", "merge"],
   ["merge:after", "merge"],
+  // Inside the code-run checks: between the test runs and the can-fail check.
+  ["check:runs", "check"],
+  ["check:can-fail", "check"],
 ];
+/** Where the models were already called when the crew died without a done record, so they are called again. */
+const MODEL_AGAIN = new Set(["investigate:middle", "investigate:after"]);
+const CHECKS_AGAIN = new Set(["check:runs", "check:can-fail", "check:end"]);
 const OBSERVED: Readonly<Record<string, string>> = {
   "tirion:after": "write",
   "push:after": "push",
@@ -83,6 +92,11 @@ describe("a crew killed with SIGKILL and started again with the same command", (
       // Only the step that was running ran again.
       const effects = readEffects(world);
       expect(STEPS.map((step) => [step, countEffects(effects, step, "started")])).toEqual(STEPS.map((step) => [step, step === killedStep ? 2 : 1]));
+      // A finished investigation is reused from the ledger, even when its step runs again: the models are not paid twice.
+      expect(countEffects(effects, "model", "started")).toBe(MODEL_AGAIN.has(point) ? 2 : 1);
+      expect(countEffects(effects, "model", "finished")).toBe(point === "investigate:after" ? 2 : 1);
+      // The checks run again only when the crew died after they had started.
+      expect(countEffects(effects, "checks", "started")).toBe(CHECKS_AGAIN.has(point) ? 2 : 1);
 
       // The ledger closes every intent once, and says which ones the restart found already done.
       const ledger = readLedger(join(runs, "test-night", "ledger.jsonl"));
