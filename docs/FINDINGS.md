@@ -16,6 +16,7 @@ Measured on Dec 21, 2026 (IST) on one Mac. These results hold for these versions
 | 3. Does an Omega workflow resume after SIGKILL without repeating finished steps? | **Yes** |
 | 4. When Omega times out or cancels a Tirion call, do its Claude processes stop too? | **Yes**, within half a second, because Tirion stops them itself |
 | 5. If only the crew dies, can a restart stop the leftover Tirion and continue the session? | **Yes**, with the process registry |
+| 6. Can a headless crew Tirion start Tirion's shared background service? | **No**, in 6 runs, with and without Omega |
 
 ## What this changes for the crew
 
@@ -199,6 +200,32 @@ After `npm ci`, its own `npm test` (`mocha --reporter dot`) ran three times, unc
 | 3 | 0 | 40 | 0 | 151 ms | 0.31 s |
 
 **It passes, and no test looked flaky:** all 40 tests passed each time. Three runs can't rule out a rare flaky test. The first run was slower because the files weren't cached yet. The suite left the clone's files unchanged.
+
+## Spike 6: can a crew Tirion start the shared background service?
+
+The user also runs Tirion interactively here, and Tirion has a shared background service. If a crew Tirion could start that service as its own child, the process registry might stop a process the user depends on.
+
+`npm run spike:6` runs a headless Tirion that creates one file, in three ways:
+- under Omega, as the crew runs it;
+- under Omega, with `--in-process`;
+- directly, without Omega.
+
+It only watches and stops nothing. Every 100 ms it records new Tirion processes and processes that carry our marker, with their parents. Every 2 s it asks `tirion service status --json`, and again 3 s after the run ends. The service was not running at the start.
+
+| Case | Service seen running | Tirion processes that outlived the run |
+|---|---|---|
+| Under Omega | No, in 2 runs | None |
+| Under Omega, `--in-process` | No, in 2 runs | None |
+| Directly | No, in 2 runs | None |
+
+**Answer: no.** In these 6 runs a headless `--prompt` Tirion never started the service. Tirion's help says an interactive launch or a chat starts the service when none is running. It says nothing like that about `--prompt`.
+
+What else appeared:
+- In the first direct run, `tirion __tirion_trace_upload` ran as a child of the crew's Tirion, carrying our marker. It had ended 3 s later. Stopping it would only lose one trace upload.
+- In the second run, two short-lived `tirion` processes appeared outside our tree, without our marker. One belonged to a different Claude Code session. The other was a child of `launchd` and ended before its command could be read, so I don't know whose it was.
+- `tirion __tirion_telemetry_sender`, a child of `launchd` started in the morning by the interactive Tirion, was there before and after. No crew run started one.
+
+**For the registry:** it stops only processes in its recorded tree or carrying its marker. The service never appeared in either place, so the registry stays as it is, and the guard and its test from the plan were not needed. The registry has no way to recognise the service: I never saw its command line. If a later Tirion version changes this, passing `--in-process`, or setting `in_process = true` under `[service]`, keeps every session in its own process, according to Tirion's help.
 
 ## Not tested
 

@@ -40,6 +40,7 @@ The tests start and kill real processes and read their start times with `ps`, so
 | `npm run spike:3` | Does an Omega workflow resume after SIGKILL without repeating finished steps? | Nothing extra |
 | `npm run spike:4` | Do Omega's timeout and cancel stop Tirion's Claude processes too? | The same as `spike:1` |
 | `npm run spike:5` | Can a restart stop a Tirion that outlived its crew? | The same as `spike:1` |
+| `npm run spike:6` | Can a headless Tirion start Tirion's shared background service? | The same as `spike:1` |
 
 ## License
 
