@@ -4,8 +4,9 @@
  * moves past the commit the local checks ran on. The Gatekeeper may judge and merge that new head only
  * if it adds nothing of its own to the item:
  *
- * - the new head is a merge commit whose first parent is the checked commit,
- * - its second parent is already in the base branch,
+ * - from the new head, first parents lead back to the checked commit through merge commits only (one per
+ *   update, at most 10),
+ * - and each of those merges brings in a commit that is already in the base branch,
  * - and between the checked commit and the new head no file under test/** or docs/why/** changed, so the
  *   tests and the why-note GitHub would merge are exactly the ones the local checks passed.
  *
@@ -20,15 +21,21 @@ export interface CommitReader {
   compare(base: string, head: string): Promise<{ readonly status: string; readonly files: readonly string[] }>;
 }
 
+const MAX_UPDATES = 10;
+
 /** Why `head` may not stand in for `checked`, or undefined when it may. */
 export async function adoptionRefusal(reader: CommitReader, { checked, head, baseBranch }: { readonly checked: string; readonly head: string; readonly baseBranch: string }): Promise<string | undefined> {
   if (head === checked) return undefined;
-  const parents = await reader.parents(head);
-  if (parents.length !== 2) return `${head} is not a merge commit (${String(parents.length)} parents)`;
-  const [first, second] = parents as [string, string];
-  if (first !== checked) return `${head}'s first parent is ${first}, not the checked commit ${checked}`;
-  const fromBase = await reader.compare(baseBranch, second);
-  if (fromBase.status !== "identical" && fromBase.status !== "behind") return `${head} merges ${second}, which is not in ${baseBranch} (${fromBase.status})`;
+  let at = head;
+  for (let merges = 0; at !== checked; merges += 1) {
+    if (merges >= MAX_UPDATES) return `${head} is more than ${String(MAX_UPDATES)} merges away from the checked commit ${checked}`;
+    const parents = await reader.parents(at);
+    if (parents.length !== 2) return `${at} is not a merge commit (${String(parents.length)} parents), and it lies between the checked commit ${checked} and ${head}`;
+    const [first, second] = parents as [string, string];
+    const fromBase = await reader.compare(baseBranch, second);
+    if (fromBase.status !== "identical" && fromBase.status !== "behind") return `${at} merges ${second}, which is not in ${baseBranch} (${fromBase.status})`;
+    at = first;
+  }
   const changed = await reader.compare(checked, head);
   const ours = changed.files.filter((path) => isAllowedPath(path) || path.split("/").includes(".."));
   if (ours.length > 0) return `${head} changes the item's own files: ${ours.slice(0, 10).join(", ")}`;

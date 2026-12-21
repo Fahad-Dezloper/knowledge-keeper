@@ -175,21 +175,27 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
       let checks: unknown = bag["checks"];
       const writeIdFor = (round: number): string => actionId(key, "write", { round, sessionId: sessionIdFor(key, round), baseCommit: selected.baseCommit, prompt: "-" });
       const firstRound = deps.round ?? 1;
-      // The operator may have brought the branch up to date with its base, which moves the head past the
-      // checked commit. Read again after a restart, so the same head is adopted the same way.
+      // The operator may have brought the branch up to date with its base, once or more, which moves the
+      // head past the commit the local checks passed. Read again after a restart or on a gate retry, so the
+      // same head is adopted the same way, always measured from the checked commit.
       let adopted: z.infer<typeof adoptedSchema> | undefined;
+      let notAdopted: string | undefined;
       if (deps.adoptHead !== undefined && night.ledger.action(writeIdFor(firstRound + 1)) === undefined) {
         const pr = `pull request #${String(pull.number)}`;
+        const checked = changes.headCommit;
         const current = (await night.context.github.pullRequests(pull.branch)).find(({ number }) => number === pull.number);
-        if (current?.state === "open" && current.headCommit !== pull.headCommit) {
-          const refused = await deps.adoptHead(pull.headCommit, current.headCommit);
-          if (refused !== undefined) {
-            const parked: GateResult = { state: "parked", head: pull.headCommit, rounds: firstRound, reason: `${pr} moved to ${current.headCommit}, which the Gatekeeper does not adopt: ${refused}` };
-            return { gateResult: parked, pull, changes, checks };
+        if (current?.state === "open" && current.headCommit !== checked) {
+          const refused = await deps.adoptHead(checked, current.headCommit);
+          if (refused === undefined) {
+            deps.gate.report?.(`${pr} moved from ${checked.slice(0, 12)} to ${current.headCommit.slice(0, 12)}, merges of the base branch that leave the item's files as checked: judging the new head, with no repair rounds`);
+            adopted = { from: checked, to: current.headCommit };
+            pull = { ...pull, headCommit: current.headCommit };
+          } else {
+            // GitHub may still show an older head for a moment: the gate waits for the checked one, as before.
+            notAdopted = `${pr} shows ${current.headCommit}, which the Gatekeeper does not adopt: ${refused}`;
+            deps.gate.report?.(notAdopted);
+            pull = { ...pull, headCommit: checked };
           }
-          deps.gate.report?.(`${pr} moved from ${pull.headCommit.slice(0, 12)} to ${current.headCommit.slice(0, 12)}, a merge of the base branch that leaves the item's files as checked: judging the new head, with no repair rounds`);
-          adopted = { from: pull.headCommit, to: current.headCommit };
-          pull = { ...pull, headCommit: current.headCommit };
         }
       }
       const judgeDeps = { github: night.context.github, ci: deps.ci, sonar: deps.sonar, timing: deps.gate.timing, clock: deps.gate.clock ?? realClock, ...(deps.gate.report ? { report: deps.gate.report } : {}) };
@@ -215,7 +221,8 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
           return { state: "pushed", head: changes.headCommit };
         },
       });
-      return { gateResult: result, pull: { ...pull, headCommit: result.head }, changes, checks, ...(adopted === undefined ? {} : { adopted }) };
+      const gateResult: GateResult = result.state === "parked" && notAdopted !== undefined ? { ...result, reason: `${result.reason}; ${notAdopted}` } : result;
+      return { gateResult, pull: { ...pull, headCommit: result.head }, changes, checks, adopted: adopted ?? null };
     },
     merge: async (bag) => {
       if (bag["gateResult"] === null || bag["gateResult"] === undefined) return { merged: null };
@@ -362,6 +369,17 @@ export async function runItem({ itemId, night, steps, wrap = (_name, run) => run
   }
   const output = run.steps.find((step) => step.nodeId === "record")?.output;
   return { state: "finished", bag: (output ?? {}) as Bag };
+}
+
+/**
+ * The last bag of an item's finished run, which a gate-only retry starts from: undefined unless the
+ * workflow under `key` finished.
+ */
+export function finishedBag(checkpoints: Pick<Night["checkpoints"], "load">, key: string): Bag | undefined {
+  const saved = checkpoints.load(key, WORKFLOW_ID);
+  if (saved?.checkpoint.phase !== "finished") return undefined;
+  const record = (saved.checkpoint.state["nodes"] as Record<string, { content?: unknown }> | undefined)?.["record"]?.content;
+  return typeof record === "object" && record !== null ? (record as Bag) : undefined;
 }
 
 export class StepFailedError extends Error {

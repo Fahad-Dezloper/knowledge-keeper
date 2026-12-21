@@ -7,6 +7,9 @@
  * SonarQube gate on the exact head commit, sends failures back to the Scribe at most twice, and merges or
  * parks. Run the same command again to resume: finished steps and outside actions are never repeated.
  *
+ * `--publish --retry-gate` retries only the gate and the merge of an item that parked with an open pull
+ * request, once, as the night does: for example after the operator fixed CI or brought the branch up to date.
+ *
  * `--dossier` takes a hand-written VerifiedDossier in place of the Historian and the Skeptic. Its quotes
  * still go through the quote checker.
  *
@@ -22,7 +25,7 @@ import { loadConfig } from "./config.ts";
 import { assembleItem, createCrew, type CrewOptions } from "./crew/assemble.ts";
 import { checkClaudeSignIn, findClaude } from "./crew/claude-code-provider.ts";
 import { guardTargetClone } from "./target-guard.ts";
-import { runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
+import { finishedBag, runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
 import { loadModelConfig } from "./model-config.ts";
 import { openNight } from "./night.ts";
 import { UnknownResultError } from "./reconcile.ts";
@@ -33,9 +36,20 @@ import type { SurveyResult } from "./surveyor/survey.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { dossier: { type: "string" }, night: { type: "string", default: "items" }, round: { type: "string", default: "1" }, publish: { type: "boolean", default: false } },
+  options: {
+    dossier: { type: "string" },
+    night: { type: "string", default: "items" },
+    round: { type: "string", default: "1" },
+    publish: { type: "boolean", default: false },
+    "retry-gate": { type: "boolean", default: false },
+  },
 });
 const publish = values.publish;
+const retryGate = values["retry-gate"];
+if (retryGate && !publish) {
+  console.error("--retry-gate needs --publish: it judges and may merge the item's open pull request");
+  process.exit(1);
+}
 const round = Number(values.round);
 if (!Number.isInteger(round) || round < 1 || round > 99) {
   console.error("--round must be a whole number from 1 to 99");
@@ -127,6 +141,19 @@ const worktreeFor = crew.worktreeFor;
 
 const night = await openNight({ runsDir: join(root, "runs"), night: values.night, ports, secrets: live?.secrets ?? [] });
 const started: StepName[] = [];
+// A gate-only retry, as the night does it once for a parked item with an open pull request: the finished
+// run's last bag, under its own workflow key, so it too runs once and resumes after a kill.
+let retryGateFrom: Readonly<Record<string, unknown>> | undefined;
+if (retryGate) {
+  const parked = night.ledger.verdictFor(itemId);
+  retryGateFrom = finishedBag(night.checkpoints, itemId);
+  if (parked?.outcome !== "parked" || !("pullRequest" in parked) || parked.pullRequest === undefined || retryGateFrom === undefined) {
+    console.error(`--retry-gate needs a finished run of ${itemId} in night ${values.night} that parked with a pull request`);
+    night.close();
+    process.exit(1);
+  }
+}
+const workflowKey = retryGate ? `${itemId}#retry` : itemId;
 try {
   if (night.recovery.stopped.some(({ stopped }) => stopped.length > 0)) console.log(`Stopped leftover processes from an earlier run: ${String(night.recovery.stopped.flatMap(({ stopped }) => stopped).length)}`);
   console.log(`${itemId}: ${item.functionName} in ${item.file}:${String(where.startLine)}-${String(where.endLine)} at ${item.baseCommit.slice(0, 12)}`);
@@ -139,9 +166,10 @@ try {
       console.log(`\n  ${new Date().toISOString().slice(11, 19)} gate: ${line}`);
     },
     ...(fixedDossier === undefined ? {} : { fixedDossier }),
+    ...(retryGateFrom === undefined ? {} : { retryGateFrom }),
   });
   const outcome = await runItem({
-    itemId,
+    itemId: workflowKey,
     night,
     steps,
     wrap: async (name, run) => {

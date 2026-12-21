@@ -10,7 +10,7 @@ import type { ActionContext, TirionPort } from "../ports.ts";
 import { createRedactor } from "../redact.ts";
 import type { ChangeSet, VerifiedDossier, WorkItem } from "../schemas.ts";
 import { UsageLimitPause } from "../scribe/report.ts";
-import { createItemSteps, runItem, type ItemDeps } from "./workflow.ts";
+import { createItemSteps, finishedBag, runItem, type ItemDeps } from "./workflow.ts";
 
 const BASE = "b".repeat(40);
 const ITEM: WorkItem = { id: "core-append", file: "lib/core.js", functionName: "Archiver.append", baseCommit: BASE, score: 1, signals: {} };
@@ -148,15 +148,50 @@ describe("the gate adopts a pull request's head that the operator brought up to 
     expect(night.ledger.action("core-append/merge")?.result).toEqual({ number: 1, headCommit: MOVED, mergeCommit: MERGE });
   });
 
-  it("parks without judging when the new head is not a plain update with the base", async () => {
+  it("waits for the checked head as before, and parks saying why the new head was not adopted", async () => {
     const { night, itemDeps, calls } = world("d is not a merge commit (1 parents)");
     await runItem({ itemId: "core-append", night, steps: createItemSteps(itemDeps) });
     expect(calls).toEqual(["push c", "open c"]);
-    expect(night.ledger.verdictFor("core-append")).toMatchObject({
-      outcome: "parked",
-      headCommit: CHECKED,
-      reason: `pull request #1 moved to ${MOVED}, which the Gatekeeper does not adopt: d is not a merge commit (1 parents)`,
-    });
+    expect(night.ledger.verdictFor("core-append")).toMatchObject({ outcome: "parked", headCommit: CHECKED });
+    const verdict = night.ledger.verdictFor("core-append");
+    expect(verdict !== undefined && "reason" in verdict ? verdict.reason : "").toMatch(
+      new RegExp(`^pull request #1 still shows head ${MOVED}, not ${CHECKED}, .*; pull request #1 shows ${MOVED}, which the Gatekeeper does not adopt: d is not a merge commit \\(1 parents\\)$`),
+    );
+  });
+
+  it("on a gate retry after a failed gate, adopts a second update, measured from the checked commit", async () => {
+    const MOVED_AGAIN = "f".repeat(40);
+    const { night, itemDeps, calls, adoptions } = world(undefined);
+    let gateOk = false;
+    const deps: ItemDeps = {
+      ...itemDeps,
+      sonar: {
+        gate: ({ headCommit }) =>
+          Promise.resolve(
+            gateOk && headCommit === MOVED_AGAIN
+              ? { gate: { status: "OK", commit: headCommit }, analysedCommit: headCommit, failures: [] }
+              : { gate: { status: "ERROR", commit: headCommit }, analysedCommit: headCommit, failures: ["condition new_coverage: 0.0 (fails when LT 80)"] },
+          ),
+      },
+      ci: { checks: () => Promise.resolve({ state: "success", runs: ["build (18.x)", "build (20.x)", "sonarcloud"] }) },
+    };
+    await runItem({ itemId: "core-append", night, steps: createItemSteps(deps) });
+    expect(night.ledger.verdictFor("core-append")).toMatchObject({ outcome: "parked", headCommit: MOVED, reason: `quality gate ERROR for ${MOVED}, after 0 repair rounds` });
+    const saved = finishedBag(night.checkpoints, "core-append");
+    expect(saved).toMatchObject({ pull: { number: 1, headCommit: MOVED }, adopted: { from: CHECKED, to: MOVED } });
+    if (saved === undefined) throw new Error("the first run did not finish");
+    // The operator fixes the base branch and merges it into the keeper branch once more.
+    const github = night.context.github;
+    const moved: ActionContext["github"] = {
+      ...github,
+      pullRequests: async (branch) => (await github.pullRequests(branch)).map((pull) => (pull.state === "open" ? { ...pull, headCommit: MOVED_AGAIN } : pull)),
+    };
+    const retryNight = { ...night, context: { ...night.context, github: moved } };
+    gateOk = true;
+    await runItem({ itemId: "core-append#retry", night: retryNight, steps: createItemSteps({ ...deps, night: retryNight, retryGateFrom: saved }) });
+    expect(adoptions).toEqual(["c>d", "c>f"]);
+    expect(calls).toEqual(["push c", "open c", "merge f"]);
+    expect(night.ledger.verdictFor("core-append")).toMatchObject({ outcome: "merged", headCommit: MOVED_AGAIN, gate: { status: "OK", commit: MOVED_AGAIN } });
   });
 });
 

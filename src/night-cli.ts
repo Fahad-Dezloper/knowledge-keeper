@@ -21,7 +21,7 @@ import { assembleItem, createCrew, fakeModeAllowed, type CrewOptions } from "./c
 import { checkClaudeSignIn, findClaude } from "./crew/claude-code-provider.ts";
 import { replaceFile } from "./files.ts";
 import { realClock } from "./gate/gatekeeper.ts";
-import { runItem, WORKFLOW_ID } from "./item/workflow.ts";
+import { finishedBag, runItem, WORKFLOW_ID } from "./item/workflow.ts";
 import { LockHeldError } from "./lock.ts";
 import { scriptedModel } from "@future-agi/omega-core/testing";
 import { buildFacts, readNumberedLedger } from "./letter/facts.ts";
@@ -183,9 +183,8 @@ try {
     checkpointOf: (key) => {
       const saved = opened.checkpoints.load(key, WORKFLOW_ID);
       if (saved === undefined) return undefined;
-      const record = (saved.checkpoint.state["nodes"] as Record<string, { content?: unknown }> | undefined)?.["record"]?.content;
-      const finishedBag = saved.checkpoint.phase === "finished" && typeof record === "object" && record !== null ? (record as Record<string, unknown>) : undefined;
-      return { completed: saved.checkpoint.completedNodeIds, ...(finishedBag === undefined ? {} : { finishedBag }) };
+      const bag = finishedBag(opened.checkpoints, key);
+      return { completed: saved.checkpoint.completedNodeIds, ...(bag === undefined ? {} : { finishedBag: bag }) };
     },
     measure: async (phase) => {
       if (fake) {

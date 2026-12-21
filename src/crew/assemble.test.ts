@@ -57,4 +57,17 @@ describe("assembleItem in fake mode", () => {
     expect(readCalls(world).map(({ kind }) => kind)).toEqual(["push", "open-pr", "merge"]);
     expect(existsSync(join(world, "worktrees", item.id, "docs", "why", `${item.id}.md`))).toBe(true);
   }, 30_000);
+
+  it("hands a gate retry's saved bag to the steps", async () => {
+    const options: CrewOptions = { mode: "fake", config: loadConfig({}, dir), publish: true, track: (_id, work) => work({}), fake: { world: join(dir, "world") } };
+    const crew = createCrew(options);
+    night = await openNight({ runsDir: join(dir, "runs"), night: "fake", ports: crew.ports, secrets: [] });
+    const survey = fakeSurvey();
+    const [item] = survey.items;
+    const location = item === undefined ? undefined : survey.locations[item.id];
+    if (item === undefined || location === undefined) throw new Error("empty survey");
+    // A saved run with no pull request: the retry must refuse it, which only happens if the bag arrived.
+    const { steps } = assembleItem(crew, options, item, location, { night, publish: true, retryGateFrom: { item } });
+    await expect(Promise.resolve().then(() => steps.select({}))).rejects.toThrow(/no pull request to retry the gate on/);
+  });
 });

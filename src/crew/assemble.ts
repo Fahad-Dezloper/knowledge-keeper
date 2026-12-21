@@ -234,6 +234,8 @@ export interface ItemOptions {
   /** The Gatekeeper's clock: the night stops a wait at its deadline. */
   readonly clock?: Clock;
   readonly report?: (line: string) => void;
+  /** A gate-only retry of a parked item with an open pull request: the finished run's last bag. */
+  readonly retryGateFrom?: Readonly<Record<string, unknown>>;
 }
 
 export interface AssembledItem {
@@ -287,6 +289,7 @@ export function assembleItem(crew: Crew, options: CrewOptions, item: WorkItem, l
     checks,
     publish: itemOptions.publish,
     ...(crew.adoptHead === undefined ? {} : { adoptHead: crew.adoptHead }),
+    ...(itemOptions.retryGateFrom === undefined ? {} : { retryGateFrom: itemOptions.retryGateFrom }),
     ...(itemOptions.fixedDossier === undefined ? {} : { fixedDossier: itemOptions.fixedDossier }),
   });
   return { ports: crew.ports, steps };
