@@ -26,8 +26,19 @@ describe("parseTirionResult", () => {
         configuredModel: "model-a",
         effectiveModel: "model-b",
         sandboxDegraded: true,
+        error: undefined,
       },
     });
+  });
+
+  it("reads an error given as text or as an object with a message", () => {
+    const read = (error: unknown) => {
+      const parsed = parseTirionResult(JSON.stringify({ ...complete, error }));
+      return parsed.kind === "ok" ? parsed.result.error : "invalid";
+    };
+    expect(read("cli: refused")).toBe("cli: refused");
+    expect(read({ message: "provider stream failed", next: "retry" })).toBe("provider stream failed");
+    expect(read(42)).toBeUndefined();
   });
 
   it.each([

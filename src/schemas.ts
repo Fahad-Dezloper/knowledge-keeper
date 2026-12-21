@@ -88,6 +88,22 @@ export const verifiedDossierSchema = z
     "a behaviour without a supported reason needs a question",
   );
 
+/**
+ * What the Scribe says it wrote, as structured output. Only a claim: code checks every part of it against
+ * git and by running the tests. `breakWith` is the one change to the source that should make the test fail.
+ */
+export const scribeTestSchema = z.strictObject({
+  file: repoPathSchema,
+  /** The test's title, as passed to `it(...)`. */
+  name: textSchema,
+  behaviourId: itemIdSchema,
+  breakWith: z.strictObject({ file: repoPathSchema, find: z.string().min(1), replace: z.string() }),
+});
+export const scribeReportSchema = z.strictObject({
+  tests: z.array(scribeTestSchema).min(1),
+  whyNote: repoPathSchema,
+});
+
 const changeSetShape = {
   itemId: itemIdSchema,
   /** Our id, which is enough to resume. */
@@ -104,6 +120,8 @@ export const completeChangeSetSchema = z.strictObject({
   /** Read from git. Tirion can exit 0 with every edit failed, so a complete result needs a change. */
   changedFiles: z.array(repoPathSchema).min(1),
   model: textSchema,
+  /** Missing when Tirion gave no valid structured result. The check step then parks the item. */
+  report: scribeReportSchema.optional(),
 });
 
 /** `unknown` means the result file was missing or partial. It does not mean the work failed. */
@@ -159,5 +177,7 @@ export type Dossier = z.infer<typeof dossierSchema>;
 export type VerifiedDossier = z.infer<typeof verifiedDossierSchema>;
 export type ChangeSet = z.infer<typeof changeSetSchema>;
 export type CompleteChangeSet = z.infer<typeof completeChangeSetSchema>;
+export type ScribeTest = z.infer<typeof scribeTestSchema>;
+export type ScribeReport = z.infer<typeof scribeReportSchema>;
 export type Gate = z.infer<typeof gateSchema>;
 export type Verdict = z.infer<typeof verdictSchema>;

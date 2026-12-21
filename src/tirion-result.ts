@@ -9,6 +9,8 @@ export interface TirionResult {
   readonly configuredModel: string | undefined;
   readonly effectiveModel: string | undefined;
   readonly sandboxDegraded: boolean | undefined;
+  /** Tirion's `error`, as text: a string, or an object's `message`. */
+  readonly error: string | undefined;
 }
 
 export type TirionResultRead =
@@ -35,6 +37,13 @@ export function parseTirionResult(text: string): TirionResultRead {
     return typeof value === "string" ? value : undefined;
   };
   const degraded = fields["sandbox_degraded"];
+  const rawError = fields["error"];
+  const error =
+    typeof rawError === "string"
+      ? rawError
+      : typeof rawError === "object" && rawError !== null && typeof (rawError as { message?: unknown }).message === "string"
+        ? (rawError as { message: string }).message
+        : undefined;
   return {
     kind: "ok",
     result: {
@@ -45,6 +54,7 @@ export function parseTirionResult(text: string): TirionResultRead {
       configuredModel: stringField("configured_model"),
       effectiveModel: stringField("effective_model"),
       sandboxDegraded: typeof degraded === "boolean" ? degraded : undefined,
+      error,
     },
   };
 }

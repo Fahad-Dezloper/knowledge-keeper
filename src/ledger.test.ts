@@ -59,6 +59,19 @@ describe("ledger", () => {
     expect(lines()).toHaveLength(2);
   });
 
+  it("records a usage-limit pause without touching any action, and reads it back", () => {
+    const ledger = open();
+    ledger.intent("core", "push", push);
+    ledger.pause("core", "Model usage limit reached", "2026-12-21T15:30:00.000Z");
+    ledger.pause("core", "Model usage limit reached; no reset time was given");
+    expect(open().openActions().map(({ id }) => id)).toEqual([ID]);
+    const pauses = readLedger(path).flatMap((record) => (record.type === "pause" ? [record] : []));
+    expect(pauses.map(({ itemId, resumeAt }) => [itemId, resumeAt])).toEqual([
+      ["core", "2026-12-21T15:30:00.000Z"],
+      ["core", undefined],
+    ]);
+  });
+
   it("writes the same parking reason once", () => {
     const ledger = open();
     ledger.intent("core", "push", push);

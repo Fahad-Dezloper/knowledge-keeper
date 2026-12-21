@@ -15,6 +15,8 @@ export const ledgerRecordSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("done"), at, id, how: z.enum(["acted", "observed"]), result: z.json() }),
   z.strictObject({ type: z.literal("parked"), at, id, reason: z.string().min(1) }),
   z.strictObject({ type: z.literal("verdict"), at, verdict: verdictSchema }),
+  /** A model usage limit: not a failure. The item waits, then continues the same session. */
+  z.strictObject({ type: z.literal("pause"), at, itemId: itemIdSchema, reason: z.string().min(1), resumeAt: at.optional() }),
 ]);
 export type LedgerRecord = z.infer<typeof ledgerRecordSchema>;
 
@@ -46,6 +48,7 @@ export class Ledger {
 
   /** Refuses a record that contradicts the ones before it, both when reading and before writing. */
   #apply(record: LedgerRecord): void {
+    if (record.type === "pause") return;
     if (record.type === "verdict") {
       const { itemId } = record.verdict;
       if (this.#verdicts.get(itemId)?.outcome === "merged") throw new Error(`Ledger: ${itemId} already has a merged verdict`);
@@ -89,6 +92,10 @@ export class Ledger {
 
   verdict(verdict: Verdict): void {
     this.#append({ type: "verdict", at: now(), verdict });
+  }
+
+  pause(itemId: string, reason: string, resumeAt?: string): void {
+    this.#append({ type: "pause", at: now(), itemId, reason, ...(resumeAt === undefined ? {} : { resumeAt }) });
   }
 
   normalize(value: unknown): unknown {
