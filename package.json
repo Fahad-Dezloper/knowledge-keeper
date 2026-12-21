@@ -18,6 +18,7 @@
     "spike:4": "node spikes/04-timeout-stops-claude.ts",
     "spike:5": "node spikes/05-stop-leftovers.ts",
     "spike:6": "node spikes/06-background-service.ts",
+    "spike:7": "node spikes/07-scribe-confinement.ts",
     "survey": "node src/survey-cli.ts",
     "evidence": "node src/evidence-cli.ts"
   },

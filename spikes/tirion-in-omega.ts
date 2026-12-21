@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createShellSubagentProfile,
@@ -8,26 +8,11 @@ import {
   SubagentSupervisor,
   type SubagentSessionRecord,
 } from "@future-agi/omega-core";
+import { expandHome, RESULT_FILE, TIRION, TIRION_NEEDS } from "../src/scribe/tirion-profile.ts";
 import { readTirionResult, type TirionResultRead } from "../src/tirion-result.ts";
 
-export const RESULT_FILE = "tirion-result.json";
-export const TIRION = join(homedir(), ".local/bin/tirion");
-
-/**
- * The smallest set found on this machine for Tirion 0.5.0 signed in through Claude Code. Spike 1
- * removes each entry in turn to show it is needed. See docs/FINDINGS.md.
- */
-export const TIRION_NEEDS = {
-  env: ["HOME", "USER"],
-  writable: [
-    "~/.tirion/workspaces",
-    "~/.tirion/cache/global/claude-code",
-    "~/Library/Application Support/Tirion/runtime/file-mutation-leases-v1",
-  ],
-  readable: ["~/Library/Keychains"],
-} as const;
-
-export const expandHome = (path: string): string => path.replace(/^~(?=\/|$)/, homedir());
+/** The smallest set spike 1 found now lives with the Scribe; the spikes keep importing it from here. */
+export { expandHome, RESULT_FILE, TIRION, TIRION_NEEDS };
 
 export function pickEnv(names: readonly string[]): Record<string, string> {
   const picked: Record<string, string> = {};
@@ -61,6 +46,9 @@ export interface TirionRunOptions {
   /** Credential stores Omega hides by default that Tirion may read. Each one widens what it can see. */
   readonly readableSecrets?: readonly string[];
   readonly timeoutMs?: number;
+  /** Omega's network policy for Tirion and everything it starts. Unset means `full`. */
+  readonly network?: "full" | "none" | "egress";
+  readonly egressAllowlist?: readonly string[];
   /** Called once Tirion has been started, with Omega's own cancel for it. */
   readonly onStarted?: (cancel: (reason: string) => Promise<unknown>) => void;
   /** Called after Omega reports the end and before `dispose()`, which hunts for leftovers itself. */
@@ -72,6 +60,8 @@ export interface TirionRun {
   readonly result: TirionResultRead;
   readonly confinementActive: boolean;
   readonly writableRoots: readonly string[];
+  /** Omega's own one-line account of the network setting. */
+  readonly network: string | undefined;
 }
 
 export const tirionArgs = (extra: readonly string[] = []): string[] => [
@@ -97,6 +87,8 @@ export async function runTirionInOmega(options: TirionRunOptions): Promise<Tirio
     confineShell: "required",
     extraWritablePaths: options.writablePaths,
     kernelReadableProtectedPaths: options.readableSecrets ?? [],
+    ...(options.network === undefined ? {} : { network: options.network }),
+    ...(options.egressAllowlist === undefined ? {} : { egressAllowlist: options.egressAllowlist }),
   });
   const supervisor = new SubagentSupervisor();
   try {
@@ -115,12 +107,13 @@ export async function runTirionInOmega(options: TirionRunOptions): Promise<Tirio
     options.onStarted?.((reason) => supervisor.cancel(started.id, reason));
     const session = await supervisor.wait(started.id);
     await options.beforeDispose?.(session);
-    const { shell } = sandbox.describeConfinement();
+    const { shell, network } = sandbox.describeConfinement();
     return {
       session,
       result: readTirionResult(join(options.repo, RESULT_FILE)),
       confinementActive: shell.writeConfinement === "enforced",
       writableRoots: shell.writableRoots,
+      network: network?.summary,
     };
   } finally {
     process.env = hostEnv;

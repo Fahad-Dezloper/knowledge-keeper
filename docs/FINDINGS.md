@@ -227,6 +227,38 @@ What else appeared:
 
 **For the registry:** it stops only processes in its recorded tree or carrying its marker. The service never appeared in either place, so the registry stays as it is, and the guard and its test from the plan were not needed. The registry has no way to recognise the service: I never saw its command line. If a later Tirion version changes this, passing `--in-process`, or setting `in_process = true` under `[service]`, keeps every session in its own process, according to Tirion's help.
 
+## Spike 7: the tightest setup for the Scribe
+
+`npm run spike:7` runs headless Tirion under Omega in a throwaway repo, one change at a time. Each run asks it to run `git status`, try `curl https://example.com` from a shell command, and create one file. `--allow-network=example.com` makes Tirion's own permission layer allow the request, so anything that stops it is Omega. Every case used spike 1's paths and variables plus `PATH=/usr/bin:/bin:/usr/sbin:/sbin`. Each case ran once.
+
+| Case | Omega | Tirion | `sandbox_degraded` | File created | Shell `curl` to example.com |
+|---|---|---|---|---|---|
+| As before (Tirion's sandbox best-effort, network full) | succeeded | exit 0 | `true`, with the "macOS sandbox couldn't start" warning | yes | `200` |
+| `--shell-sandbox external`, network full | succeeded | exit 0 | `false`, no warning | yes | `200` |
+| `external`, Omega `network: "egress"` to `api.anthropic.com` only | succeeded | exit 0 | `false` | yes | refused: `CONNECT tunnel failed, response 403` |
+| `external`, Omega `network: "none"` | failed | exit 1, `provider stream failed` after 5 reconnects | `false` | no | not reached |
+| `external`, egress as above, `--in-process` | succeeded | exit 0 | `false` | yes | ran; no `net.txt` was left, so no result |
+| `--output-schema @schema.json` | failed after 471 ms | refused before the turn | `false` | no | not reached |
+
+Omega's own report for the egress cases: `network: egress to api.anthropic.com only, through a proxy on 127.0.0.1, enforced by macos-seatbelt`.
+
+**What the Scribe uses:** `--shell-sandbox external --in-process` under Omega with `confineShell: "required"`, `network: "egress"` and `egressAllowlist: ["api.anthropic.com"]`. This is the tightest setup that worked.
+- `external` tells Tirion that Omega confines it. It then stops reporting a degraded sandbox, so `sandbox_degraded` is `false` because the caller confines it, not because Tirion's own sandbox ran.
+- With egress, the model still works, and a shell command can reach no other host. The Claude sign-in did not need any other host in these runs.
+- `network: "none"` also blocks the model, so it cannot be used.
+- `--in-process` follows spike 6: the service was never seen starting, and this flag keeps it that way if a later Tirion changes.
+
+**`--output-schema` does not work with this sign-in.** Tirion refuses it before the turn: `--output-schema is not supported for provider claude_code model claude-opus-5-5 (provider drops structured output or the model lacks json_mode)`. So the Scribe asks for its structured result as a JSON final answer, and code checks it against a zod schema, as `--output-schema` would have. An answer that does not parse is treated like a missing result: the change set has no report, and the check step parks the item.
+
+**What Omega still cannot enforce:**
+- Reads outside the protected paths, as in spike 1.
+- The Keychain exception.
+- What Tirion does over its allowed connection to `api.anthropic.com`.
+
+**Inside Tirion's own shell sandbox**, Omega's seatbelt cannot start (`sandbox_apply: Operation not permitted`, exit 71 in 12 ms). The spike, and any real Scribe run, must be started from an unsandboxed shell.
+
+**Model usage limits:** none was hit, and Tirion's help does not say how one is reported. The Scribe treats a result whose error or final text mentions a usage or rate limit as a pause, and reads a reset time when one is given. That check is untested against a real limit.
+
 ## The Surveyor, the evidence collector and the quote checker
 
 ### Coverage from the target's own tests
