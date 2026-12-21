@@ -4,7 +4,7 @@ import { z } from "zod";
 import { actionId, actionNameSchema, parseDetail, parseResult, type ActionDetail, type ActionName, type ActionResult } from "./actions.ts";
 import { JsonlLog, readLog } from "./jsonl-log.ts";
 import type { Redact } from "./redact.ts";
-import { itemIdSchema, verdictSchema, type Verdict } from "./schemas.ts";
+import { itemIdSchema, verdictSchema, workflowKeySchema, type Verdict } from "./schemas.ts";
 
 const at = z.iso.datetime();
 const id = z.string().min(1);
@@ -12,8 +12,6 @@ const id = z.string().min(1);
 export const NIGHT_EVENTS = ["start", "resume", "stop", "crash", "skip", "infra-failure", "item-start", "item-end", "measure", "cost"] as const;
 /** How an item is worked on: the first time, a retry of the gate and merge only, or one new attempt. */
 export const ATTEMPTS = ["first", "retry-gate", "retry-new"] as const;
-/** The workflow key: the item id, `<id>-retry` for a new attempt, or `<id>#retry` for the gate only. */
-export const workflowKeySchema = z.string().max(70).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:#retry)?$/, "must be an item id, optionally with #retry");
 export const testCountsSchema = z.strictObject({ passes: z.int().nonnegative(), failures: z.int().nonnegative(), pending: z.int().nonnegative() });
 export type TestCounts = z.infer<typeof testCountsSchema>;
 

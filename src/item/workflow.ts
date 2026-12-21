@@ -17,6 +17,7 @@ import {
   toolStep,
   type JsonObject,
 } from "@future-agi/omega-core";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { actionId, branchFor, parseDetail, parseResult, pullRequestSchema, type ActionDetail, type ActionName, type ActionResult } from "../actions.ts";
 import type { CheckOutcome } from "../checks/run-checks.ts";
@@ -67,6 +68,11 @@ export interface ItemDeps {
   readonly fixedDossier?: VerifiedDossier;
   /** The Scribe's round: a new round is a new Tirion session. 1 unless a single-item run asks for another. */
   readonly round?: number;
+  /**
+   * A retry of the gate and merge only, for an item parked with an open pull request: the finished run's
+   * last bag. The steps before the gate pass it on without doing anything again.
+   */
+  readonly retryGateFrom?: Bag;
 }
 
 export const sessionIdFor = (itemId: string, round: number): string => `keeper-${itemId}-${String(round)}`;
@@ -94,11 +100,20 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
     return outcome.result;
   }
   const item = (bag: Bag): WorkItem => workItemSchema.parse(bag["item"]);
+  const retryGate = deps.retryGateFrom;
+  /** A retry may replace the earlier verdict, once: a run of the same retry again writes the same verdict, so nothing. */
+  const retry = retryGate !== undefined || key !== itemId;
+  const passOn = (): Bag => ({});
 
-  return {
+  const steps: Record<StepName, (bag: Bag) => Promise<Bag> | Bag> = {
     select: async () => {
       const selected = workItemSchema.parse(await deps.loadItem());
       if (selected.id !== itemId) throw new Error(`Selected ${selected.id}, expected ${itemId}`);
+      if (retryGate !== undefined) {
+        if (workItemSchema.parse(retryGate["item"]).id !== itemId) throw new Error(`The saved run is not for ${itemId}`);
+        if (bagPull(retryGate) === undefined) throw new Error(`The saved run of ${itemId} has no pull request to retry the gate on`);
+        return { ...retryGate, item: selected };
+      }
       return { item: selected };
     },
     investigate: async (bag) => {
@@ -184,12 +199,27 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
       return { merged: await act("merge", { number: pull.number, branch: pull.branch, headCommit: pull.headCommit }) };
     },
     record: (bag) => {
-      if (night.ledger.verdictFor(itemId) !== undefined) return {};
+      const known = night.ledger.verdictFor(itemId);
+      if (known !== undefined) {
+        if (!retry || known.outcome === "merged") return {};
+        const verdict = verdictFor(itemId, bag, deps.publish);
+        if (!isDeepStrictEqual(known, night.ledger.normalize(verdict))) night.ledger.verdict(verdict);
+        return {};
+      }
       night.ledger.verdict(verdictFor(itemId, bag, deps.publish));
       return {};
     },
   };
+  if (retryGate !== undefined) {
+    for (const name of ["investigate", "verify", "write", "check", "publish"] as const) steps[name] = passOn;
+  }
+  return steps;
 }
+
+const bagPull = (bag: Bag): z.infer<typeof pullRequestSchema> | undefined => {
+  const parsed = pullRequestSchema.safeParse(bag["pull"]);
+  return parsed.success ? parsed.data : undefined;
+};
 
 /**
  * Rule 5, checked once more right before the merge, on what the earlier steps saved: every rule must hold

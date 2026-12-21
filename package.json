@@ -22,6 +22,7 @@
     "survey": "node src/survey-cli.ts",
     "evidence": "node src/evidence-cli.ts",
     "item": "node src/item-cli.ts",
+    "night": "node src/night-cli.ts",
     "bad-pr-demo": "node src/bad-pr-demo.ts"
   },
   "dependencies": {

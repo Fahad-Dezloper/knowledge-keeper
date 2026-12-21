@@ -4,7 +4,7 @@ import type { AgentWorkflowCheckpoint } from "@future-agi/omega-core";
 import { z } from "zod";
 import { replaceFile } from "./files.ts";
 import type { Redact } from "./redact.ts";
-import { itemIdSchema } from "./schemas.ts";
+import { workflowKeySchema } from "./schemas.ts";
 
 export interface SavedCheckpoint {
   readonly workflowId: string;
@@ -15,7 +15,7 @@ export interface SavedCheckpoint {
 const ids = z.array(z.string());
 /** The parts of Omega's checkpoint a resume needs. Omega itself checks the rest against the workflow. */
 const fileSchema = z.strictObject({
-  itemId: itemIdSchema,
+  itemId: workflowKeySchema,
   workflowId: z.string().min(1),
   workflowRunId: z.string().min(1),
   checkpoint: z.looseObject({
@@ -43,7 +43,7 @@ export class CheckpointStore {
   }
 
   path(itemId: string): string {
-    return join(this.#dir, `${itemIdSchema.parse(itemId)}.json`);
+    return join(this.#dir, `${workflowKeySchema.parse(itemId)}.json`);
   }
 
   save(itemId: string, saved: SavedCheckpoint): void {

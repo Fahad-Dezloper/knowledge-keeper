@@ -7,6 +7,12 @@ export const itemIdSchema = z
   .max(60)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "must be a lower-case slug");
 
+/** A workflow's checkpoint key: an item id, `<id>-retry` for a new attempt, or `<id>#retry` for the gate only. */
+export const workflowKeySchema = z
+  .string()
+  .max(70)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*(?:#retry)?$/, "must be an item id, optionally with #retry");
+
 export const commitSchema = z.string().regex(/^[0-9a-f]{40}$/, "must be a full commit id");
 
 const textSchema = z.string().regex(/\S/, "must not be blank");
