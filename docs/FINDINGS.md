@@ -453,6 +453,56 @@ With fakes:
 - It passed three times in a row, 46/46 each time.
 - The full suite is 457 tests.
 
+## The night (task 6)
+
+Measured on Dec 21, 2026 (UTC). `npm run night` runs the Surveyor's ranked list through the shared item workflow, with the night log, the ledger's night records, `trace.jsonl` and the letter.
+
+### Checks
+
+- `npm run typecheck`, `npm run lint` and `npm test` pass: 43 files, 511 tests, run outside the sandbox because the sandbox refuses `/bin/ps`. Node 22.20.0, as `.nvmrc` says. Under Node 22.14 the child processes in the tests cannot load `.ts` files.
+- `scripts/pull-the-plug.sh` passed three times in a row. Each run killed 4 processes with SIGKILL while `fake-1` was in `write`, which was the live fake Tirion. The rerun logged `CRASH … died without releasing the lock` and `RESUME skipped finished steps select, investigate, verify for fake-1`, and merged 2 items. `check-repeats` found no action, outside call or finished step run twice. One run takes about 13 s.
+- `scripts/night-with-chaos.sh` on fakes, with 2 kills in a 1–6 s window: there were 2 `CHAOS` lines, 2 ledger `crash` records, `kills survived 2` in the summary, and no repeats. The letter lists the kill under "Failed, crashes and resumes".
+
+### Rehearsal: `npm run night -- --night rehearsal-1 --hours 0.5 --max-items 2`
+
+This ran against the real fork with the live Historian (`claude-opus-5-5`) and Skeptic (`claude-sonnet-5-5`), outside the sandbox, from 10:55:28 to 11:25:28. Its files under `runs/rehearsal-1/` are ignored by git and were not committed.
+
+Time per step for `core-append`, the only item started:
+
+| Step | Time |
+|---|---|
+| select | 0.0 s |
+| investigate | 30.7 s |
+| verify | 0.0 s |
+| write (real Tirion) | 120.7 s |
+| check | 2.6 s |
+| publish | 7.9 s (failed), then 5.8 s |
+| gate | 1629.5 s, stopped at the deadline |
+
+The steps before the gate took about 2.8 min in total. **No item finished, so there is still no measured time per item.** The gate's wait decides the time per item.
+
+Other measurements:
+
+- The target's tests, measured with mocha's JSON reporter: 40 passing, 0 failing, 0 pending at `52d1d34`, both before and after. Nothing merged, so `master` did not move.
+- Heartbeats came every 4 minutes (7 of them). Every line of night.log has an ISO time. caffeinate ran (`-i -w <pid>`). The summary block was written.
+- The deadline stopped the gate's wait cleanly: "The night's deadline came during a wait", and the checkpoint was kept.
+
+What broke, or was surprising:
+
+- **CI passed, but SonarQube did not analyse the new head.** The night pushed a new head `37da7cf` to `keeper/core-append`, which moved the still-open PR #1 from task 5. This time GitHub Actions ran, "build (20.x)" and "build (18.x)", and both passed on `37da7cf` within about 17 s of the gate starting: the fork's workflows are on now. SonarQube reported an analysis of PR #1, but only for the old head `3f03b38`. It did not analyse `37da7cf` within the 27 minutes left before the deadline. So the gate never passed or parked, and nothing merged. The expected outcome was parking with "no CI checks … within 10 min". That did not happen, because CI now runs.
+- **The open-pr call failed with HTTP 422 on the first try.** Task 5's PR #1 already existed for the branch, so `POST …/pulls` got "Validation Failed". The night counted this as an infrastructure failure (1 in a row) and tried the same item again. On the retry, the open intent was checked against GitHub and recorded as `observed` (PR #1 at `37da7cf`). No second pull request was opened.
+- **The first letter said "0 items".** The model's letter put nothing under "Needs you", although core-append was still in the gate with PR #1 open. An item still running at the end of the night had no verdict, so it was in no fact the letter could use. Fixed: such items are now `unfinished` facts. Each one must appear under "Needs you", or the letter falls back to the template. After the fix, running the same command again resumed the night, stopped at once at the old deadline, and rewrote the letter.
+- The rewritten letter lists `core-append` under "Needs you" as unfinished, linked to PR #1, and the checker removed 0 lines. It names no one. It calls the wall time 67 minutes: the facts measure from the first start to the last stop, so the 37-minute gap before the resume is counted. It also adds a question of the model's own ("Is core-append worth a longer slot?"). That question does not come from the dossier, but it holds no number or link outside the facts.
+
+Operator note: in the fork's SonarQube project, check that automatic analysis runs for pull requests and for new pushes to them. Until it does, every item will wait in the gate until `SONAR_WAIT_MS` (30 min) runs out and then park.
+
+### Not tested by task 6
+
+- A real usage limit during a night. The pause and its waits are tested with fakes only.
+- Chaos over a long night: `night-with-chaos.sh` ran only on fakes, over seconds.
+- A real item that finishes the gate, so the time per item and the number of items in 6 hours are still unknown.
+- Cost: the claude-code route reports no measured cost, so no `cost` record was written.
+
 ## Not tested
 
 - The Gatekeeper's merge, its repair round and the bad-PR demo (`npm run bad-pr-demo`) against the real fork. Everything past "no CI checks" is tested with fakes only, because the fork ran no workflows and SonarQube produced no analysis.
