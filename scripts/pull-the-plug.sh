@@ -18,7 +18,7 @@ NIGHT_ARGS=(--night "$NIGHT" --hours 0.1 --max-items 2)
 CURRENT="$KEEPER_RUNS_DIR/$NIGHT/current.json"
 
 step_is_write() {
-  [ -f "$CURRENT" ] && node -e 'const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(c.step === "write" ? 0 : 1)' "$CURRENT" 2>/dev/null
+  [[ -f "$CURRENT" ]] && node -e 'const c = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); process.exit(c.step === "write" ? 0 : 1)' "$CURRENT" 2>/dev/null
 }
 
 echo "pull-the-plug: runs in $KEEPER_RUNS_DIR"
@@ -34,7 +34,7 @@ for _ in $(seq 1 1200); do
   if ! kill -0 "$FIRST" 2>/dev/null; then break; fi
   sleep 0.1
 done
-if [ "$reached" != yes ]; then
+if [[ "$reached" != yes ]]; then
   echo "FAIL: the night never reached the write step" >&2
   tail -20 "$TMP/first.out" >&2
   exit 1

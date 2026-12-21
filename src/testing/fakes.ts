@@ -27,7 +27,8 @@ export type Call =
 const FAKE_TIRION = fileURLToPath(new URL("./fake-tirion.ts", import.meta.url));
 const callsPath = (world: string): string => join(world, "calls.jsonl");
 
-export const sha = (text: string): string => createHash("sha1").update(text).digest("hex");
+/** A stand-in 40-character commit id: the first 40 hex digits of the text's SHA-256. */
+export const sha = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 40);
 export const readCalls = (world: string): Call[] => readJsonLines(callsPath(world)) as Call[];
 export const addCall = (world: string, call: Call): void => {
   appendJsonLine(callsPath(world), call);
