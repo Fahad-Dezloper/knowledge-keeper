@@ -85,6 +85,35 @@ describe("the Historian hands off to the Skeptic", () => {
     expect(block).toContain(`"text": "${INJECTION}\\n<\\/untrusted-source>`);
   });
 
+  it("tells the Skeptic that a quote must explain why, and that one naming only the change is rejected", async () => {
+    const crew = scriptedCrew(DOSSIER, [KEEP_ALL]);
+    await investigate(INPUT, crew);
+    const system = (crew.skeptic.requests[0]?.messages ?? [])
+      .filter(({ role }) => role === "system")
+      .map(({ content }) => (typeof content === "string" ? content : JSON.stringify(content)))
+      .join("\n");
+    expect(system).toContain("A quote must explain why the behaviour is the way it is");
+    expect(system).toContain("only names the change");
+    const historianSystem = JSON.stringify(crew.historian.requests[0]?.messages.filter(({ role }) => role === "system"));
+    expect(historianSystem).toContain("only names the change");
+  });
+
+  it("turns a title quote that only names the change into a question when the Skeptic rejects it", async () => {
+    const TITLE_ONLY = {
+      verdicts: [
+        { behaviourId: "returns-promise", reasonIndex: 0, keep: true, why: "The commit says callers can await it." },
+        { behaviourId: "returns-promise", reasonIndex: 1, keep: false, why: "The title only names the change, not why." },
+        { behaviourId: "throws-twice", reasonIndex: 0, keep: false, why: "Not in the source." },
+      ],
+    };
+    const result = await investigate(INPUT, scriptedCrew(DOSSIER, [TITLE_ONLY]));
+    const verified = applyVerdicts(result.dossier, result.verdicts, SOURCES);
+    expect(verified.behaviours[0]?.reasons).toEqual([DOSSIER.behaviours[0]?.reasons[0]]);
+    expect(verified.rejected.map(({ reason }) => reason.quote)).toContain("Return a promise from finalize");
+    expect(verified.questions.filter(({ behaviourId }) => behaviourId === "returns-promise")).toHaveLength(1);
+    expect(verified.questions.find(({ behaviourId }) => behaviourId === "returns-promise")?.text).toContain("only names the change");
+  });
+
   it("repairs a Skeptic reply that does not match its schema, once", async () => {
     const crew = scriptedCrew(DOSSIER, ["I think they are fine.", KEEP_ALL]);
     const result = await investigate(INPUT, crew);

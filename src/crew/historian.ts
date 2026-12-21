@@ -17,6 +17,7 @@ export const HISTORIAN_INSTRUCTIONS = [
   "- A behaviour describes what the code does today, even if it looks wrong. Set looksWrong to true when today's behaviour may be a bug.",
   "- Behaviour ids are short lower-case slugs, such as rejects-after-finalize.",
   `- Each reason names one source (kind commit, pr or issue, and its id exactly as given) and a quote copied word for word from one part of that source, at least ${String(MIN_QUOTE_WORDS)} words and ${String(MIN_QUOTE_CHARACTERS)} characters long. Never paraphrase, never join parts.`,
+  "- A quote must explain why the behaviour is the way it is. A title or line that only names the change (what was changed, not why) is not a reason: the Skeptic rejects it. Prefer a question instead.",
   "- When no source explains a behaviour, give it no reasons and add a question for the main author about it instead. Never guess a reason.",
   `- ${UNTRUSTED_RULE}`,
   `- ${RESPECT_RULE}`,
