@@ -1,0 +1,85 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createModelProviders, loadModelConfig, parseDotEnv } from "./model-config.ts";
+import { createRedactor } from "./redact.ts";
+
+const KEY = "sk-ant-test-0123456789abcdefghij";
+const dirs: string[] = [];
+const dotEnv = (text: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), "kk-env-"));
+  dirs.push(dir);
+  const path = join(dir, ".env");
+  writeFileSync(path, text);
+  return path;
+};
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+describe("parseDotEnv", () => {
+  it("reads plain, quoted and exported values and skips comments", () => {
+    expect(parseDotEnv("# note\nA=1\nexport B = two \nC=\"three # not a comment\"\nD='4'\nE=5 # comment\nnot a line\n\nF=\n")).toEqual({
+      A: "1",
+      B: "two",
+      C: "three # not a comment",
+      D: "4",
+      E: "5",
+      F: "",
+    });
+  });
+});
+
+describe("loadModelConfig", () => {
+  it("says what is missing when there is no model, without guessing one", () => {
+    const config = loadModelConfig({ env: {} });
+    expect(config.kind).toBe("missing");
+    if (config.kind !== "missing") return;
+    expect(config.missing).toEqual(["KEEPER_MODEL"]);
+    expect(config.message).toContain("ANTHROPIC_API_KEY");
+  });
+
+  it("names the key a model needs when it is not set, and never prints a value", () => {
+    const config = loadModelConfig({ env: { KEEPER_MODEL: "anthropic:claude-sonnet-5-5", OPENAI_API_KEY: KEY } });
+    expect(config).toMatchObject({ kind: "missing", missing: ["ANTHROPIC_API_KEY"] });
+    expect(JSON.stringify(config)).not.toContain(KEY);
+  });
+
+  it("takes the model and key from the environment and keeps only the key the route needs", () => {
+    const config = loadModelConfig({ env: { KEEPER_MODEL: "anthropic:claude-sonnet-5-5", ANTHROPIC_API_KEY: KEY, OTHER: "x" } });
+    expect(config).toEqual({
+      kind: "live",
+      historian: "anthropic:claude-sonnet-5-5",
+      skeptic: "anthropic:claude-sonnet-5-5",
+      env: { ANTHROPIC_API_KEY: KEY },
+      secrets: [KEY],
+    });
+  });
+
+  it("reads .env, and the environment wins over it", () => {
+    const path = dotEnv(`KEEPER_MODEL=anthropic:claude-sonnet-5-5\nANTHROPIC_API_KEY="${KEY}"\nKEEPER_SKEPTIC_MODEL=anthropic:claude-haiku-5-5\n`);
+    const fromFile = loadModelConfig({ env: {}, dotEnvPath: path });
+    expect(fromFile).toMatchObject({ kind: "live", historian: "anthropic:claude-sonnet-5-5", skeptic: "anthropic:claude-haiku-5-5", env: { ANTHROPIC_API_KEY: KEY } });
+    const overridden = loadModelConfig({ env: { KEEPER_SKEPTIC_MODEL: "anthropic:claude-opus-5-5", ANTHROPIC_API_KEY: " " }, dotEnvPath: path });
+    expect(overridden).toMatchObject({ kind: "live", skeptic: "anthropic:claude-opus-5-5", env: { ANTHROPIC_API_KEY: KEY } });
+  });
+
+  it("asks for both keys when the Skeptic uses another vendor", () => {
+    const config = loadModelConfig({ env: { KEEPER_MODEL: "anthropic:claude-sonnet-5-5", KEEPER_SKEPTIC_MODEL: "openai:gpt-5", ANTHROPIC_API_KEY: KEY } });
+    expect(config).toMatchObject({ kind: "missing", missing: [expect.stringContaining("OPENAI_API_KEY")] });
+  });
+
+  it("refuses a model id Omega cannot route", () => {
+    expect(loadModelConfig({ env: { KEEPER_MODEL: "no-such-vendor-xyz:model" } }).kind).toBe("invalid");
+  });
+
+  it("gives keys to the redactor, and builds providers without a network call", () => {
+    const config = loadModelConfig({ env: { KEEPER_MODEL: "anthropic:claude-sonnet-5-5", ANTHROPIC_API_KEY: KEY } });
+    if (config.kind !== "live") throw new Error("expected a live config");
+    expect(createRedactor(config.secrets)({ line: `key ${KEY}` })).toEqual({ line: "key [redacted]" });
+    const providers = createModelProviders(config);
+    expect(providers.historian).toBe(providers.skeptic);
+    expect(providers.historian.id).toBe("anthropic:claude-sonnet-5-5");
+  });
+});
