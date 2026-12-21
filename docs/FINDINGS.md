@@ -494,6 +494,8 @@ What broke, or was surprising:
 - **The first letter said "0 items".** The model's letter put nothing under "Needs you", although core-append was still in the gate with PR #1 open. An item still running at the end of the night had no verdict, so it was in no fact the letter could use. Fixed: such items are now `unfinished` facts. Each one must appear under "Needs you", or the letter falls back to the template. After the fix, running the same command again resumed the night, stopped at once at the old deadline, and rewrote the letter.
 - The rewritten letter lists `core-append` under "Needs you" as unfinished, linked to PR #1, and the checker removed 0 lines. It names no one. It calls the wall time 67 minutes: the facts measure from the first start to the last stop, so the 37-minute gap before the resume is counted. It also adds a question of the model's own ("Is core-append worth a longer slot?"). That question does not come from the dossier, but it holds no number or link outside the facts.
 
+Both letter flaws are fixed in task 7 (below): the letter now counts only the time the night was running, and a question that cites no item and step from the ledger is removed.
+
 Operator note: in the fork's SonarQube project, check that automatic analysis runs for pull requests and for new pushes to them. Until it does, every item will wait in the gate until `SONAR_WAIT_MS` (30 min) runs out and then park.
 
 ### Not tested by task 6
@@ -502,6 +504,58 @@ Operator note: in the fork's SonarQube project, check that automatic analysis ru
 - Chaos over a long night: `night-with-chaos.sh` ran only on fakes, over seconds.
 - A real item that finishes the gate, so the time per item and the number of items in 6 hours are still unknown.
 - Cost: the claude-code route reports no measured cost, so no `cost` record was written.
+
+## Before the official run (task 7)
+
+Measured on Dec 21, 2026 (IST), Node 22.20.0, from a normal terminal (the sandbox refuses `/bin/ps`).
+
+### SonarQube on `main`: 42 open issues, each fixed in code
+
+Read without a token from `api/issues/search?componentKeys=Fahad-Dezloper_knowledge-keeper&resolved=false&ps=500`: 42 open issues, made up of 6 bugs, 11 vulnerabilities and 25 code smells. `api/qualitygates/project_status` said `ERROR`: the new reliability rating was 4 and the new security rating was 4, both against a limit of 1. Nothing was suppressed, excluded, accepted or marked false positive, and the gate was not touched. SonarQube re-checks `main` only after the operator pushes, so the gate's new status is not known yet.
+
+| Rule | Count | Where | Fix |
+|---|---|---|---|
+| S2871 sort without a compare function (bug) | 6 | `src/gh-writer.ts:101`, `:102`; `src/scribe/worktree.ts:75`; `src/surveyor/identity.ts:33`; `spikes/01-tirion-in-omega.ts:44`; `spikes/07-scribe-confinement.ts:85` | `localeCompare`. Tests: field order in `gh-writer.test.ts`, mixed-case order in `scribe.test.ts` (`changedSince`), order-independent grouping in `identity.test.ts` |
+| S8707 path traversal from CLI arguments (vulnerability) | 5 | `src/item-cli.ts:77`; `src/files.ts:5`, `src/lock.ts:35`, `:66`, `:76` (all reached from `src/testing/lock-child.ts`) | `src/safe-path.ts`: `confinePath` (no `..`, no absolute path elsewhere, no symlink out, also for files not made yet), `confineDossier` (`--dossier` must be a `.json` under `fixtures/` or `.work/`), `confineRunsDir` (`KEEPER_RUNS_DIR` and the kill-crew and check-repeats arguments must be under `runs/` or the temp directory), `plainName` (lock names). Model output: the can-fail check confines the Scribe's `breakWith.file` and test file to the worktree, symlinks included. Tests: `safe-path.test.ts` (also runs the entry points with bad paths), `checks.test.ts`, `lock.test.ts` |
+| S4036 PATH searched for a program (vulnerability) | 5 | `src/testing/git-fixture.ts:21`; `spikes/01-tirion-in-omega.ts:61`; `spikes/07-scribe-confinement.ts:60`, `:61`; `spikes/tirion-in-omega.ts:31` | `src/fixed-path.ts`: `git` is found by absolute path in fixed system folders and run with a PATH made only of them. Test: `fixed-path.test.ts` |
+| S4790 weak hash (vulnerability) | 1 | `src/testing/fakes.ts:30` | SHA-256, cut to a 40-character fake commit id. Test: `testing/fakes.test.ts` |
+| S8786 regex with super-linear backtracking (smell) | 14 | `src/letter/render.ts:32`, `:69`, `:76`; `src/letter/writer.ts:57`; `src/gh-writer.ts:169`; `src/crew/claude-code-provider.ts:163`; `src/scribe/report.ts:46`; `src/crew/investigate.ts:36`; `src/model-config.ts:57`, `:61`; `src/config.ts:56`; `src/surveyor/survey.ts:56`, `:57`; `src/processes.ts:20` | Replaced with linear scanners in `src/text.ts` (fences, tag blocks, words, trimming) and in place (the letter's inline Markdown, headings, list items; `.env` lines). Tests: `text.test.ts`, `processes.test.ts`, `model-config.test.ts`, `config.test.ts`, `survey.test.ts`, each with edge cases and a 100,000-character hostile input that must finish within 1 s |
+| S7688 `[` in place of `[[` (smell) | 11 | `scripts/night-with-chaos.sh:28`, `:32`, `:36`, `:45`, `:51`, `:55`, `:57`, `:59`, `:70`; `scripts/pull-the-plug.sh:21`, `:37` | `[[ ]]`. Checked with `bash -n` and three pull-the-plug runs |
+
+## SPEC section 3: where each rule is enforced
+
+| Rule | Enforced in code | Proved by |
+|---|---|---|
+| 1. No source, no claim | `src/quote-check.ts` (`checkReason`, `checkQuotes`): the quote must be word for word in the named, collected source, and at least 4 words and 20 characters. `src/crew/skeptic.ts` (`applyVerdicts`): the quote checker overrules the Skeptic | `src/quote-check.test.ts`; `src/crew/investigate.test.ts` ("applyVerdicts: the Skeptic can reject, the quote checker has the final word") |
+| 2. Allowed paths only | `src/checks/allowed-paths.ts` (`checkAllowedPaths`) on the worktree's changed files; `src/gate/gatekeeper.ts` again on the files GitHub shows for the PR; `src/checks/target-tests.ts` refuses a break or test path that leaves the worktree | `src/checks/checks.test.ts`; `src/kill-and-restart.test.ts` (the run that must park on a file outside the allowed paths); `src/gate/gatekeeper.test.ts` |
+| 3. Tests describe today's behaviour, 3 runs | `src/checks/target-tests.ts` (`stableRuns`, `REQUIRED_RUNS = 3`, source unchanged, no stray files) | `src/checks/checks.test.ts` ("stableRuns") |
+| 4. Tests must be able to fail | `src/checks/target-tests.ts` (`canFail`): one break per test, in a scratch copy, the break text must appear exactly once and outside `test/` and `docs/` | `src/checks/checks.test.ts` ("canFail") |
+| 5. No green gate, no merge | `src/gate/gatekeeper.ts`: CI and the SonarQube gate for the exact head commit, "no analysis" never a pass; `src/item/workflow.ts` (`mergeRefusal`): every rule once more for the commit being merged | `src/gate/gatekeeper.test.ts` ("mergeRefusal: rule 5 once more"), `src/gate/sonar-gate.test.ts`, `src/kill-and-restart.test.ts` (parks) |
+| 6. No grading its own homework | The Omega agents have no tools (`src/crew/historian.ts`: only the handoff; `src/crew/skeptic.ts`, `src/letter/writer.ts`: none). `src/scribe/real-tirion.ts` (`scribeEnv`): Tirion starts only with `HOME`, `USER`, `PATH` and the run token, so it holds no GitHub or SonarQube token. `src/gh.ts` is read-only; `src/gh-writer.ts` allows push, open PR, read and merge in the fork only, never issues, comments, settings or branch protection. SonarQube is read with GET and no token | `src/crew/investigate.test.ts` ("rule 6"), `src/scribe/scribe.test.ts` ("scribeEnv"), `src/gh.test.ts`, `src/gh-writer.test.ts` |
+| 7. Suspicious behaviour is not locked in silently | `looksWrong` on every behaviour (`src/schemas.ts`) becomes a "Looks wrong" fact (`src/letter/facts.ts`) and a line in the template; `src/letter/verify.ts` (`missingParts`) refuses a model letter that leaves such an item out, so the template is used | `src/letter/letter.test.ts` (facts, and "falls back to the template when the model's letter leaves out behaviour that looks wrong") |
+| 8. Source text is data | `src/crew/packet.ts`: commit and PR text only inside sealed `<untrusted-…>` blocks in the user message, never in the system prompt; the letter's facts go in as one data message; the quote checker is code | `src/crew/investigate.test.ts` ("passes source text as data only", "is not moved by a source that tells it to accept every reason"), `src/quote-check.test.ts`, `src/letter/letter.test.ts` ("the Omega letter writer") |
+| 9. Tirion is confined by Omega | `src/scribe/real-tirion.ts`: `LocalSandbox` with `inheritEnv: false`, `confineShell: "required"`, writes only in the worktree, the result folder and spike 1's paths, `network: "egress"` to `api.anthropic.com` only; `scribeEnv` refuses any other variable | `src/scribe/scribe.test.ts` ("scribeEnv"); spike 1 and spike 7 above |
+
+Not enforced by code, written down here:
+
+- **Rule 5, branch protection.** The fork's `master` is not protected (task 5). Turning protection on is a repository setting the crew must not change. Code enforces rule 5 in `mergeRefusal` before every merge, but GitHub itself would accept a merge by hand.
+- **Rule 9's leftovers**, from spikes 1 and 7: Tirion's own shell sandbox cannot start inside Omega's; reads outside Omega's protected paths are allowed; `~/Library/Keychains` is readable for the sign-in; what Tirion sends over its allowed connection to the model's host is not checked.
+- **Rule 7's judgement.** Whether a behaviour looks wrong is the Historian's call. Code only makes sure a flagged behaviour reaches the letter.
+
+### The letter, two fixes from the rehearsal
+
+- **Night duration.** `measureRunTime` in `src/letter/facts.ts` adds up the runs: each start or resume opens a run, a stop ends it, and a killed run ends at its chaos kill time or else at its last ledger record. The letter says, for example, "The night ran 30 min, counting only time it was running, in 2 runs (1 restart)." The rehearsal's shape (25 min, a stop, a 37-minute gap, 5 more min) gives 30 min, not 67. Tests: `letter.test.ts`, "how long the night ran".
+- **Questions need a ledger fact.** Under "Questions for the main author", `verifyLetter` keeps a line only if it names an item whose investigation asked a question and links that item's investigate step in the ledger. With no questions in the facts, any line asking something is removed. A letter that drops an item's questions falls back to the template. Tests: `letter.test.ts`.
+
+### Coverage
+
+`npm run test:coverage` (Vitest 5.1.2, `@vitest/coverage-v8` 5.1.2) writes `coverage/lcov.info`, an HTML report and a summary, and fails below 80% of lines. Line coverage of `src/` is **80.8%** (2,744 of 3,396 lines). Statements are 80.05%, branches 71.14% and functions 83.33%. It was 78.12% before this task's new tests. Only `src/**/*.test.ts` is excluded. The entry points and child-process test helpers are counted at 0%, because Vitest's v8 coverage does not follow child processes. `spikes/` is outside `src/`.
+
+### Checks
+
+- `npm run typecheck` and `npm run lint` pass. `npm test`: 49 files, 582 tests, all passing.
+- Kill test, three times in a row: `src/kill-and-restart.test.ts` passed 46/46 each time, and `scripts/pull-the-plug.sh` passed each time. Each pull-the-plug run killed 4 processes with SIGKILL while `fake-1` was in `write`, resumed with "RESUME skipped finished steps select, investigate, verify for fake-1", and `check-repeats` found nothing run twice. One run took 12 s.
+- Fresh clone, following only the README: `git clone` into a temp folder, then `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run test:coverage` all passed: 581 passed and 1 skipped. The skipped test (`src/item/fixture.test.ts`) needs the cached sources under `.work/`, which git ignores. The first try failed one test, which assumed the repository is not under the temp folder. That test was fixed.
 
 ## Not tested
 
