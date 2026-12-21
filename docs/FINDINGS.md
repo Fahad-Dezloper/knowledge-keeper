@@ -309,9 +309,9 @@ Ids mark a leading underscore as `internal`. Without that, `_append`, which come
 
 ## The crew: Historian, Skeptic and Scribe
 
-**The Historian and the Skeptic were tested only with scripted models.** No model key exists on this machine, so no real model has played either role. Their tests use Omega's `scriptedModel` and `liveOrScripted` (which stays scripted without `OMEGA_LIVE_MODEL`).
+**The Historian and the Skeptic now run on real models, once.** They use the operator's own Claude Code sign-in (see "Models through Claude Code" below). One live run on `core-finalize` is recorded there. Every automated test still uses Omega's `scriptedModel` and `liveOrScripted`.
 
-Those tests show:
+The scripted tests show:
 - the Historian hands off to the Skeptic through a real Omega handoff (`omega_handoff`, `handoffChain` `historian > skeptic`);
 - the Skeptic sees the Historian's dossier through the handoff;
 - a Skeptic reply that breaks its schema gets one repair turn;
@@ -324,7 +324,7 @@ Two things about Omega 1.7.0 shaped the design:
 
 **The quote checker has the final word.** A reason the Skeptic keeps is still dropped if its quote is not in the named source. A quote shorter than 4 words or 20 characters is refused as too short, before any source is searched.
 
-**`npm run item` without a key** prints which variables to set, stops before the Historian, writes nothing (no `runs/`, no worktree) and exits 2.
+**`npm run item` without a model** (Claude Code not found or not signed in, or no key on the API route) says so, stops before the Historian, writes nothing (no new night, no worktree) and exits 2.
 
 ### The Scribe, for real, on `core-finalize`
 
@@ -374,10 +374,54 @@ Besides the earlier checks, each case checks two more things:
 
 **Where the tests must run.** The tests and the Scribe need `ps` and Omega's seatbelt, and Tirion's own sandbox, where this was built, blocks both (`spawnSync /bin/ps EPERM`, `sandbox_apply: Operation not permitted`). Those runs were made outside it.
 
+## Models through Claude Code
+
+No API key will exist. By default the Historian and the Skeptic run through the operator's own, unmodified `claude` CLI (Claude Code 2.1.353, Claude Max plan), with an Omega model provider in `src/crew/claude-code-provider.ts`, registered in Omega's `ProviderRegistry`. It follows Omega v1.7.0's `claude-code-backend.ts`.
+
+**How each model call runs:** `claude -p --output-format stream-json --verbose --permission-mode dontAsk --tools "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --setting-sources "" --no-session-persistence --model <model> --append-system-prompt=<instructions>`.
+- The prompt goes in on stdin. Each call runs in a new, empty folder, so no project's `CLAUDE.md` or settings reach the agent.
+- Claude Code has no tools. Omega's own `omega_handoff` is offered as a text protocol: the reply ends with `<tool_call>{...}</tool_call>`, and code accepts only tools Omega offered in that request.
+- The child gets `HOME`, `USER`, `PATH` and a few locale and temp variables, plus the process registry's token. `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDECODE` are always removed on this route. Every `claude` child runs under the process registry, like Tirion.
+- Sign-in is checked only with `claude auth status --json`, and only `loggedIn`, `authMethod` and `subscriptionType` are read from it. The code reads no credential file. A unit test checks this against unreadable fake credential files and by reading the provider's source.
+- **Usage limits:** Claude Code's stream carries a `rate_limit_event` with `status` and `resetsAt`, seen in the real calls (`status: "allowed"`). A failed call with a status other than `allowed` becomes a pause with that reset time. Without that event, the message text is the fallback, including the `...|<unix seconds>` form. Both are tested with a fake `claude` only. No real limit was hit.
+- `KEEPER_MODEL_PROVIDER=api` keeps the API-key route. Only then is a key read.
+
+**One small real call** through the provider, with a planted `ANTHROPIC_API_KEY` in the parent's environment, which was removed:
+- sign-in check: 46 ms, `loggedIn` with `claude.ai`, `max`;
+- `claude-sonnet-5-5` answered `{"ok":true}` in 2508 ms, 3103 input and 9 output tokens.
+
+### The live Historian and Skeptic on `core-finalize`
+
+Command: `npm run item -- core-finalize --night live --round 2`. Round 2 runs in its own worktree and on branch `keeper/core-finalize-round-2`, so the first run's branch was not touched. It was run once, from an unsandboxed shell.
+
+| | Result |
+|---|---|
+| Models | Historian `claude-opus-5-5`, Skeptic `claude-sonnet-5-5`: **the Skeptic used a different model** |
+| Handoff | `historian > skeptic`, through Omega's `omega_handoff` |
+| Investigate step | 27 s, both agents |
+| Write step (Scribe) | 142 s |
+| Whole command | 171 s, exit 0 |
+| Dossier | 10 behaviours, 2 marked as looking wrong, 4 reasons on 2 behaviours, 8 questions for the main author |
+| Skeptic | kept all 4 reasons |
+| Quote checker | rejected none: all 4 quotes are word for word in commit `4e1c6144` or pull request #256 |
+| Scribe | `exit_code` 0, `sandbox_degraded` `false`, `claude-opus-5-5`; changed only `test/keeper-core-finalize.js` (10 tests) and `docs/why/core-finalize.md` |
+| Verdict in the run | **parked: "Tirion gave no valid structured result"** |
+
+**Why it parked:** Tirion's `final_text` held the same JSON report twice, separated by a blank line. The parser expected one, so the change set had no report and the check step parked the item, as designed for a missing result.
+
+The parser now tries each complete JSON object, the last first, and has a test for this (commit `9cfafbb`). The run was not repeated. Instead, the same checks ran by hand on the same change set with the report parsed again. They passed in 3035 ms: allowed paths, 3 passing runs, and 10 of 10 new tests failed when their behaviour was broken.
+
+I read the dossier and the outputs myself:
+- **Reasons:** the Historian cited only the two sources that say anything. It put the eight behaviours that no source explains under questions, instead of guessing.
+- **Looks wrong:** two behaviours are flagged. First, `finalize()` throws synchronously when there is no `'error'` listener. Second, the promise never settles if the module ends synchronously inside `_finalize()`.
+- **Why-note:** it quotes exactly, names no one, says "the main author", and states no number that was not read from the code.
+- **One weak reason:** the Historian quoted the PR title "add error codes for enhanced error handling" for the FINALIZING case. It is real and on topic, but it says what changed, not why. The Skeptic kept it.
+
 ## Not tested
 
-- The Historian and the Skeptic with a real model: no key exists here yet.
-- A real model usage limit. The pause is built and tested with made-up messages only.
+- The Historian and the Skeptic on more than one item, or with a second live run to compare.
+- A real plan usage limit, for Tirion or for the `claude` provider. The pause is tested with made-up messages and a fake `claude` only.
+- A full live item that passes the check step inside the workflow: the one live run parked before the parser fix, and its checks passed only when rerun by hand.
 - The Scribe on more than one item, a repair round, or a Tirion result left unknown by a real failure.
 
 - The Surveyor with SonarQube data for the fork, which has none yet. That path is tested with a fake server and checked against the `knowledge-keeper` project.
