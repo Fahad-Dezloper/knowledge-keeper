@@ -14,7 +14,8 @@ describe("fake mode", () => {
     const inTemp = join(tmpdir(), "kk-not-created-yet", "runs");
     expect(fakeModeAllowed({}, inTemp)).toBe(false);
     expect(fakeModeAllowed({ KEEPER_FAKES: "1" }, inTemp)).toBe(true);
-    expect(fakeModeAllowed({ KEEPER_FAKES: "1" }, join(process.cwd(), "runs"))).toBe(false);
+    // A repository's own runs folder, outside the temp directory. Not process.cwd(): a fresh clone may sit under it.
+    expect(fakeModeAllowed({ KEEPER_FAKES: "1" }, join("/", "no-such-repo", "runs"))).toBe(false);
     expect(fakeModeAllowed({ KEEPER_FAKES: "1" }, tmpdir())).toBe(false);
     expect(fakeModeAllowed({ KEEPER_FAKES: "1" }, join(tmpdir(), "..", "elsewhere"))).toBe(false);
   });
