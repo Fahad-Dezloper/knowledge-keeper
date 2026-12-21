@@ -110,6 +110,16 @@ describe("CI for the exact head commit", () => {
     });
   });
 
+  it("stays pending until every required check has run, and still fails on a failed run", () => {
+    const required = ["build (18.x)", "build (20.x)", "sonarcloud"];
+    const builds = [run({}), run({ id: 2, name: "build (18.x)" })];
+    expect(summarizeRuns(runs(...builds), HEAD, required)).toEqual({ state: "pending", runs: ["build (20.x)", "build (18.x)", "sonarcloud: not started"] });
+    expect(summarizeRuns(runs(...builds, run({ id: 3, name: "sonarcloud" })), HEAD, required)).toEqual({ state: "success", runs: ["build (20.x)", "build (18.x)", "sonarcloud"] });
+    expect(summarizeRuns(runs(run({}), run({ id: 2, name: "build (18.x)", conclusion: "failure" })), HEAD, required).state).toBe("failure");
+    // A required check of another app does not count.
+    expect(summarizeRuns(runs(...builds, run({ id: 3, name: "sonarcloud", app: { slug: "sonarqubecloud" } })), HEAD, required).state).toBe("pending");
+  });
+
   it("counts a cancelled or timed-out run as a failure", () => {
     expect(summarizeRuns(runs(run({ conclusion: "cancelled" })), HEAD).state).toBe("failure");
     expect(summarizeRuns(runs(run({ conclusion: "timed_out" })), HEAD).state).toBe("failure");

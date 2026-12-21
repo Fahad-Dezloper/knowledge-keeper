@@ -184,7 +184,13 @@ describe("mergeRefusal: rule 5 once more, right before the merge", () => {
     ["green CI for another commit", { gateResult: { ...passed, ci: { ...passed.ci, commit: NEXT } } }, /CI was green for c{40}/],
     ["an OK gate for another commit", { gateResult: { ...passed, gate: { status: "OK", commit: NEXT } } }, /quality gate was OK for c{40}/],
     ["a pull request that is not open", { pull: { ...pull, state: "closed" } }, /no open pull request/],
+    ["checks on another commit, with an adoption of a different one", { changes: { ...changes, headCommit: NEXT }, adopted: { from: OLD, to: HEAD } }, /local checks ran on c{40}/],
+    ["an adoption of the checked commit by another head", { changes: { ...changes, headCommit: NEXT }, adopted: { from: NEXT, to: OLD } }, /local checks ran on c{40}/],
   ])("refuses %s", (_why, change, reason) => {
     expect(mergeRefusal({ ...bag, ...change })).toMatch(reason);
+  });
+
+  it("allows the merge of an adopted head: checks on the commit it was adopted from, gate and CI on the head", () => {
+    expect(mergeRefusal({ ...bag, changes: { ...changes, headCommit: NEXT }, adopted: { from: NEXT, to: HEAD } })).toBeUndefined();
   });
 });

@@ -41,7 +41,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome } = {}) {
+function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome; git?: ActionContext["git"]; github?: ActionContext["github"] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "kk-item-"));
   dirs.push(dir);
   const redact = createRedactor([]);
@@ -68,8 +68,8 @@ function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome 
     ...options.tirion,
   };
   const context: ActionContext = {
-    git: { remoteHead: refuse, push: refuse },
-    github: { pullRequests: refuse, openPullRequest: refuse, merge: refuse, pullFiles: refuse },
+    git: options.git ?? { remoteHead: refuse, push: refuse },
+    github: options.github ?? { pullRequests: refuse, openPullRequest: refuse, merge: refuse, pullFiles: refuse },
     tirion,
     investigator: { investigate: refuse },
     processes: { track: (_itemId, work) => work({}) },
@@ -91,6 +91,74 @@ function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome 
   });
   return { open, deps, tirionRuns };
 }
+
+describe("the gate adopts a pull request's head that the operator brought up to date with its base", () => {
+  const CHECKED = "c".repeat(40);
+  const MOVED = "d".repeat(40);
+  const MERGE = "e".repeat(40);
+
+  function world(adoption: string | undefined) {
+    const calls: string[] = [];
+    let head = CHECKED;
+    let state: "open" | "merged" = "open";
+    const github: ActionContext["github"] = {
+      pullRequests: () => Promise.resolve([{ number: 1, branch: "keeper/core-append", headCommit: head, state, ...(state === "merged" ? { mergeCommit: MERGE } : {}) }]),
+      openPullRequest: ({ headCommit }) => {
+        calls.push(`open ${headCommit.slice(0, 1)}`);
+        // The operator merges the base branch into the keeper branch right after the pull request opens.
+        head = MOVED;
+        return Promise.resolve({ number: 1, branch: "keeper/core-append", headCommit, state: "open" as const });
+      },
+      merge: ({ headCommit }) => {
+        calls.push(`merge ${headCommit.slice(0, 1)}`);
+        state = "merged";
+        return Promise.resolve({ mergeCommit: MERGE });
+      },
+      pullFiles: () => Promise.resolve(["test/keeper-core-append.js", "docs/why/core-append.md"]),
+    };
+    const git: ActionContext["git"] = {
+      remoteHead: () => Promise.resolve(undefined),
+      push: ({ commit }) => {
+        calls.push(`push ${commit.slice(0, 1)}`);
+        return Promise.resolve();
+      },
+    };
+    const { open, deps } = harness({ git, github });
+    const night = open();
+    const adoptions: string[] = [];
+    const itemDeps: ItemDeps = {
+      ...deps(night),
+      publish: true,
+      ci: { checks: (commit) => Promise.resolve(commit === MOVED ? { state: "success", runs: ["build (18.x)", "build (20.x)", "sonarcloud"] } : { state: "none" }) },
+      sonar: { gate: ({ headCommit }) => Promise.resolve(headCommit === MOVED ? { gate: { status: "OK", commit: MOVED }, analysedCommit: MOVED, failures: [] } : { gate: { status: "NONE", commit: headCommit }, failures: [] }) },
+      adoptHead: (checked, moved) => {
+        adoptions.push(`${checked.slice(0, 1)}>${moved.slice(0, 1)}`);
+        return Promise.resolve(adoption);
+      },
+    };
+    return { night, itemDeps, calls, adoptions };
+  }
+
+  it("judges and merges the new head, with the head-commit match, when the merge leaves the item's files as checked", async () => {
+    const { night, itemDeps, calls, adoptions } = world(undefined);
+    await runItem({ itemId: "core-append", night, steps: createItemSteps(itemDeps) });
+    expect(adoptions).toEqual(["c>d"]);
+    expect(calls).toEqual(["push c", "open c", "merge d"]);
+    expect(night.ledger.verdictFor("core-append")).toMatchObject({ outcome: "merged", pullRequest: 1, headCommit: MOVED, gate: { status: "OK", commit: MOVED }, ci: { status: "success", commit: MOVED } });
+    expect(night.ledger.action("core-append/merge")?.result).toEqual({ number: 1, headCommit: MOVED, mergeCommit: MERGE });
+  });
+
+  it("parks without judging when the new head is not a plain update with the base", async () => {
+    const { night, itemDeps, calls } = world("d is not a merge commit (1 parents)");
+    await runItem({ itemId: "core-append", night, steps: createItemSteps(itemDeps) });
+    expect(calls).toEqual(["push c", "open c"]);
+    expect(night.ledger.verdictFor("core-append")).toMatchObject({
+      outcome: "parked",
+      headCommit: CHECKED,
+      reason: `pull request #1 moved to ${MOVED}, which the Gatekeeper does not adopt: d is not a merge commit (1 parents)`,
+    });
+  });
+});
 
 describe("one item with a hand-written dossier", () => {
   it("checks its quotes, runs the Scribe once, and parks by design without publishing", async () => {

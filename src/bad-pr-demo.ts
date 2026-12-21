@@ -69,7 +69,7 @@ const refuse = (): never => {
 const ports: Ports = {
   git: createGitPort(writer),
   github: createGitHubPort(writer),
-  ci: createCiPort(writer),
+  ci: createCiPort(writer, config.gate.requiredChecks),
   sonar: createSonarGate({ hostUrl: config.sonar.hostUrl, projectKey: config.sonar.projectKey }),
   tirion: badScribe,
   investigator: { investigate: refuse },

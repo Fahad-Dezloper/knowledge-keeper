@@ -27,7 +27,7 @@ import type { CheckOutcome } from "../checks/run-checks.ts";
 import { applyVerdicts } from "../crew/skeptic.ts";
 import type { Source } from "../evidence/sources.ts";
 import type { Night } from "../night.ts";
-import { gateResultSchema, judgeHead, realClock, runGate, type Clock, type GateTiming } from "../gate/gatekeeper.ts";
+import { gateResultSchema, judgeHead, realClock, runGate, type Clock, type GateResult, type GateTiming } from "../gate/gatekeeper.ts";
 import type { CiPort, SonarPort } from "../ports.ts";
 import { checkQuotes } from "../quote-check.ts";
 import { runAction } from "../reconcile.ts";
@@ -76,6 +76,12 @@ export interface ItemDeps {
    * last bag. The steps before the gate pass it on without doing anything again.
    */
   readonly retryGateFrom?: Bag;
+  /**
+   * Why the pull request's moved head may not stand in for the commit the local checks passed, or undefined
+   * when it may: an update of the branch with its base and nothing else (`src/gate/adopt.ts`). Without it a
+   * moved head is never judged.
+   */
+  readonly adoptHead?: (checked: string, head: string) => Promise<string | undefined>;
 }
 
 export const sessionIdFor = (itemId: string, round: number): string => `keeper-${itemId}-${String(round)}`;
@@ -163,16 +169,35 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
     },
     gate: async (bag) => {
       if (bag["pull"] === null || bag["pull"] === undefined) return { gateResult: null };
-      const pull = pullRequestSchema.parse(bag["pull"]);
+      let pull = pullRequestSchema.parse(bag["pull"]);
       const selected = item(bag);
       let changes = completeChangeSetSchema.parse(bag["changes"]);
       let checks: unknown = bag["checks"];
       const writeIdFor = (round: number): string => actionId(key, "write", { round, sessionId: sessionIdFor(key, round), baseCommit: selected.baseCommit, prompt: "-" });
+      const firstRound = deps.round ?? 1;
+      // The operator may have brought the branch up to date with its base, which moves the head past the
+      // checked commit. Read again after a restart, so the same head is adopted the same way.
+      let adopted: z.infer<typeof adoptedSchema> | undefined;
+      if (deps.adoptHead !== undefined && night.ledger.action(writeIdFor(firstRound + 1)) === undefined) {
+        const pr = `pull request #${String(pull.number)}`;
+        const current = (await night.context.github.pullRequests(pull.branch)).find(({ number }) => number === pull.number);
+        if (current?.state === "open" && current.headCommit !== pull.headCommit) {
+          const refused = await deps.adoptHead(pull.headCommit, current.headCommit);
+          if (refused !== undefined) {
+            const parked: GateResult = { state: "parked", head: pull.headCommit, rounds: firstRound, reason: `${pr} moved to ${current.headCommit}, which the Gatekeeper does not adopt: ${refused}` };
+            return { gateResult: parked, pull, changes, checks };
+          }
+          deps.gate.report?.(`${pr} moved from ${pull.headCommit.slice(0, 12)} to ${current.headCommit.slice(0, 12)}, a merge of the base branch that leaves the item's files as checked: judging the new head, with no repair rounds`);
+          adopted = { from: pull.headCommit, to: current.headCommit };
+          pull = { ...pull, headCommit: current.headCommit };
+        }
+      }
       const judgeDeps = { github: night.context.github, ci: deps.ci, sonar: deps.sonar, timing: deps.gate.timing, clock: deps.gate.clock ?? realClock, ...(deps.gate.report ? { report: deps.gate.report } : {}) };
       const result = await runGate({
         head: pull.headCommit,
-        round: deps.round ?? 1,
-        maxRepairs: deps.gate.maxRepairs ?? 2,
+        round: firstRound,
+        // A repair would be written on the checked commit, not on the adopted merge.
+        maxRepairs: adopted === undefined ? (deps.gate.maxRepairs ?? 2) : 0,
         judge: (head) => judgeHead(judgeDeps, pull, head),
         repairStarted: (round) => night.ledger.action(writeIdFor(round)) !== undefined,
         repair: async (round, failures, head) => {
@@ -190,7 +215,7 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
           return { state: "pushed", head: changes.headCommit };
         },
       });
-      return { gateResult: result, pull: { ...pull, headCommit: result.head }, changes, checks };
+      return { gateResult: result, pull: { ...pull, headCommit: result.head }, changes, checks, ...(adopted === undefined ? {} : { adopted }) };
     },
     merge: async (bag) => {
       if (bag["gateResult"] === null || bag["gateResult"] === undefined) return { merged: null };
@@ -219,6 +244,9 @@ export function createItemSteps(deps: ItemDeps): ItemSteps {
   return steps;
 }
 
+/** The checked commit and the moved head the gate adopted in its place. */
+const adoptedSchema = z.strictObject({ from: z.string(), to: z.string() });
+
 const bagPull = (bag: Bag): z.infer<typeof pullRequestSchema> | undefined => {
   const parsed = pullRequestSchema.safeParse(bag["pull"]);
   return parsed.success ? parsed.data : undefined;
@@ -238,7 +266,9 @@ export function mergeRefusal(bag: Bag): string | undefined {
   if (!checks.success || !checks.data.ok) return "the local checks did not pass";
   if (!changes.success) return "no complete change set";
   const head = pull.data.headCommit;
-  if (changes.data.headCommit !== head) return `the local checks ran on ${changes.data.headCommit}, not the head ${head}`;
+  const adopted = adoptedSchema.safeParse(bag["adopted"]);
+  const adoptedHead = adopted.success && adopted.data.from === changes.data.headCommit && adopted.data.to === head;
+  if (changes.data.headCommit !== head && !adoptedHead) return `the local checks ran on ${changes.data.headCommit}, not the head ${head}`;
   if (result.data.head !== head) return `the gate judged ${result.data.head}, not the head ${head}`;
   if (result.data.ci.commit !== head) return `CI was green for ${result.data.ci.commit}, not the head ${head}`;
   if (result.data.gate.commit !== head) return `the quality gate was OK for ${result.data.gate.commit}, not the head ${head}`;

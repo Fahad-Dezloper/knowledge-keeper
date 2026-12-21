@@ -25,6 +25,8 @@ export interface KeeperConfig {
     /** For SonarQube to analyse the head commit. */
     readonly sonarWaitMs: number;
     readonly pollMs: number;
+    /** GitHub Actions checks that must have run and passed on the head commit, besides any others that ran. */
+    readonly requiredChecks: readonly string[];
   };
 }
 
@@ -40,6 +42,7 @@ export const DEFAULTS = {
   CI_WAIT_MS: "1800000",
   SONAR_WAIT_MS: "1800000",
   POLL_MS: "30000",
+  REQUIRED_CHECKS: "build (18.x),build (20.x),sonarcloud",
 } as const;
 
 /** The upstream project's owner. The crew never writes anywhere under it. */
@@ -87,8 +90,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = p
       ciWaitMs: duration(env, "CI_WAIT_MS"),
       sonarWaitMs: duration(env, "SONAR_WAIT_MS"),
       pollMs: duration(env, "POLL_MS"),
+      requiredChecks: checkNames(pick(env, "REQUIRED_CHECKS")),
     },
   };
+}
+
+/** A comma-separated list of check names. `-` means none: then every check that runs must pass. */
+function checkNames(text: string): string[] {
+  const names = text
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "" && name !== "-");
+  if (names.some((name) => name.length > 100 || Array.from({ length: name.length }, (_, at) => name.charCodeAt(at)).some((code) => code < 32))) throw new Error("REQUIRED_CHECKS must be a comma-separated list of check names");
+  return names;
 }
 
 function duration(env: NodeJS.ProcessEnv, name: "CI_APPEAR_MS" | "CI_WAIT_MS" | "SONAR_WAIT_MS" | "POLL_MS"): number {

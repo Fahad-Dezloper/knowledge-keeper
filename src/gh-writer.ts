@@ -61,6 +61,8 @@ export function assertAllowedGh(argv: readonly string[], { fork, baseBranch }: W
       `^${repo}/commits/${SHA}/check-runs\\?per_page=100$`,
       `^${repo}/commits/${SHA}/status$`,
       `^${repo}/check-runs/\\d{1,15}/annotations\\?per_page=50$`,
+      `^${repo}/commits/${SHA}$`,
+      `^${repo}/compare/(?:${SHA}|${escape(baseBranch)})\\.\\.\\.${SHA}$`,
     ];
     if (!reads.some((pattern) => new RegExp(pattern).test(path))) throw new WriteRefused(`read ${path} is not on the list`);
     return;
@@ -136,6 +138,8 @@ const statusSchema = z.object({
   statuses: z.array(z.object({ context: z.string(), state: z.string(), description: z.string().nullable().optional() })),
 });
 export type GhStatus = z.infer<typeof statusSchema>;
+const commitSchema = z.object({ sha: z.string(), parents: z.array(z.object({ sha: z.string() })) });
+const compareSchema = z.object({ status: z.string(), files: z.array(z.object({ filename: z.string(), previous_filename: z.string().optional() })).optional() });
 const annotationsSchema = z.array(z.object({ path: z.string(), start_line: z.int().nullable().optional(), message: z.string().nullable().optional() }));
 
 export interface WriterOptions extends WriterTarget {
@@ -223,6 +227,22 @@ export class GitHubWriter {
 
   async status(sha: string): Promise<GhStatus> {
     return statusSchema.parse(await this.#gh("GET", `repos/${this.#target.fork}/commits/${sha}/status`));
+  }
+
+  /** The parents of one commit of the fork, in order. */
+  async parents(sha: string): Promise<string[]> {
+    const commit = commitSchema.parse(await this.#gh("GET", `repos/${this.#target.fork}/commits/${sha}`));
+    if (commit.sha !== sha) throw new Error(`GitHub answered for commit ${commit.sha}, not ${sha}`);
+    return commit.parents.map(({ sha: parent }) => parent);
+  }
+
+  /** GitHub's compare of `base...head` in the fork: `base` is a commit or the base branch. */
+  async compare(base: string, head: string): Promise<{ readonly status: string; readonly files: readonly string[] }> {
+    const answer = compareSchema.parse(await this.#gh("GET", `repos/${this.#target.fork}/compare/${base}...${head}`));
+    const files = answer.files ?? [];
+    // GitHub lists at most 300 files. A longer list cannot be judged file by file.
+    if (files.length >= 300) throw new WriteRefused(`${base}...${head} changes 300 or more files`);
+    return { status: answer.status, files: files.flatMap(({ filename, previous_filename }) => (previous_filename === undefined ? [filename] : [filename, previous_filename])) };
   }
 
   async annotations(checkRunId: number): Promise<z.infer<typeof annotationsSchema>> {

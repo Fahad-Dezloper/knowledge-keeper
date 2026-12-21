@@ -60,21 +60,26 @@ const CI_APP = "github-actions";
 type CheckRun = GhCheckRuns["check_runs"][number];
 export type RunsSummary = Exclude<CiState, { state: "failure" }> | { readonly state: "failure"; readonly runs: readonly string[]; readonly failed: readonly CheckRun[] };
 
-/** GitHub Actions' check runs for exactly `headCommit`. */
-export function summarizeRuns({ check_runs: all }: GhCheckRuns, headCommit: string): RunsSummary {
+/**
+ * GitHub Actions' check runs for exactly `headCommit`. A check named in `required` that has not appeared
+ * yet keeps the commit pending: workflows start their runs a moment apart, so green so far is not green.
+ */
+export function summarizeRuns({ check_runs: all }: GhCheckRuns, headCommit: string, required: readonly string[] = []): RunsSummary {
   const runs = all.filter((run) => run.head_sha === headCommit && (run.app?.slug ?? CI_APP) === CI_APP);
   const names = runs.map(({ name }) => name);
   if (runs.length === 0) return { state: "none" };
   if (runs.some(({ status }) => status !== "completed")) return { state: "pending", runs: names };
   const failed = runs.filter(({ conclusion }) => !PASSING.has(conclusion ?? ""));
-  if (failed.length === 0) return { state: "success", runs: names };
-  return { state: "failure", runs: names, failed };
+  if (failed.length > 0) return { state: "failure", runs: names, failed };
+  const missing = required.filter((name) => !names.includes(name));
+  if (missing.length > 0) return { state: "pending", runs: [...names, ...missing.map((name) => `${name}: not started`)] };
+  return { state: "success", runs: names };
 }
 
-export function createCiPort(writer: Writer): CiPort {
+export function createCiPort(writer: Writer, required: readonly string[] = []): CiPort {
   return {
     checks: async (headCommit) => {
-      const state = summarizeRuns(await writer.checkRuns(headCommit), headCommit);
+      const state = summarizeRuns(await writer.checkRuns(headCommit), headCommit, required);
       if (state.state !== "failure") return state;
       const failures: CiFailure[] = [];
       for (const run of state.failed) {

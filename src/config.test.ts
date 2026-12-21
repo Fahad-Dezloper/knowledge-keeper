@@ -9,12 +9,18 @@ it("uses our fork's defaults", () => {
     upstreamRepo: "archiverjs/node-archiver",
     workDir: "/repo/.work",
     fork: { repo: "Fahad-Dezloper/node-archiver", baseBranch: "master" },
-    gate: { ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 1_800_000, pollMs: 30_000 },
+    gate: { ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 1_800_000, pollMs: 30_000, requiredChecks: ["build (18.x)", "build (20.x)", "sonarcloud"] },
   });
 });
 
+it("takes the required CI checks from the environment, and - for none", () => {
+  expect(loadConfig({ REQUIRED_CHECKS: " test , lint " }, "/repo").gate.requiredChecks).toEqual(["test", "lint"]);
+  expect(loadConfig({ REQUIRED_CHECKS: "-" }, "/repo").gate.requiredChecks).toEqual([]);
+  expect(() => loadConfig({ REQUIRED_CHECKS: "a\u0007b" }, "/repo")).toThrow(/REQUIRED_CHECKS/);
+});
+
 it("takes the gate's waits from the environment", () => {
-  expect(loadConfig({ SONAR_WAIT_MS: "60000", POLL_MS: "5" }, "/repo").gate).toEqual({ ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 60_000, pollMs: 5 });
+  expect(loadConfig({ SONAR_WAIT_MS: "60000", POLL_MS: "5" }, "/repo").gate).toMatchObject({ ciAppearMs: 600_000, ciWaitMs: 1_800_000, sonarWaitMs: 60_000, pollMs: 5 });
 });
 
 it("takes the base URL, organization, project and target from the environment", () => {

@@ -17,6 +17,7 @@ import { collectEvidence, type Evidence } from "../evidence/collect.ts";
 import type { Source } from "../evidence/sources.ts";
 import type { Clock, GateTiming } from "../gate/gatekeeper.ts";
 import { createCiPort, createGitHubPort, createGitPort } from "../gate/github-ports.ts";
+import { adoptionRefusal } from "../gate/adopt.ts";
 import { createSonarGate } from "../gate/sonar-gate.ts";
 import { GhReader } from "../gh.ts";
 import { GitHubWriter } from "../gh-writer.ts";
@@ -92,6 +93,8 @@ export interface Crew {
   /** Real mode only: the read-only GitHub reader and the allow-listed writer, for reports. */
   readonly gh?: GhReader;
   readonly writer?: GitHubWriter;
+  /** Real mode with --publish only: why the gate may not adopt a pull request's updated head, if it may not. */
+  readonly adoptHead?: (checked: string, head: string) => Promise<string | undefined>;
   readonly worktreeFor: (key: string) => string;
   readonly gateTiming: GateTiming;
   /** The item a ledger key (an item id, or an item id with `-retry`) works on. */
@@ -185,7 +188,7 @@ function realCrew(options: CrewOptions, register: Crew["register"], lookup: (key
   };
   const writer = new GitHubWriter({ fork: config.fork.repo, baseBranch: config.fork.baseBranch, targetDir: config.targetDir });
   const outside: Pick<Ports, "git" | "github" | "sonar" | "ci"> = publish
-    ? { git: createGitPort(writer), github: createGitHubPort(writer), ci: createCiPort(writer), sonar: createSonarGate({ hostUrl: config.sonar.hostUrl, projectKey: config.sonar.projectKey }) }
+    ? { git: createGitPort(writer), github: createGitHubPort(writer), ci: createCiPort(writer, config.gate.requiredChecks), sonar: createSonarGate({ hostUrl: config.sonar.hostUrl, projectKey: config.sonar.projectKey }) }
     : {
         git: { remoteHead: refuse("reads remote branches without --publish"), push: refuse("pushes without --publish") },
         github: { pullRequests: refuse("looks up pull requests without --publish"), openPullRequest: refuse("opens pull requests without --publish"), merge: refuse("merges without --publish"), pullFiles: refuse("reads pull requests without --publish") },
@@ -216,7 +219,8 @@ function realCrew(options: CrewOptions, register: Crew["register"], lookup: (key
       },
     },
   };
-  return { mode: "real", ports, gh, writer, worktreeFor, gateTiming: config.gate, register, sources };
+  const adoptHead = publish ? (checked: string, head: string) => adoptionRefusal(writer, { checked, head, baseBranch: config.fork.baseBranch }) : undefined;
+  return { mode: "real", ports, gh, writer, worktreeFor, gateTiming: config.gate, register, sources, ...(adoptHead === undefined ? {} : { adoptHead }) };
 }
 
 export interface ItemOptions {
@@ -282,6 +286,7 @@ export function assembleItem(crew: Crew, options: CrewOptions, item: WorkItem, l
     round: itemOptions.round ?? 1,
     checks,
     publish: itemOptions.publish,
+    ...(crew.adoptHead === undefined ? {} : { adoptHead: crew.adoptHead }),
     ...(itemOptions.fixedDossier === undefined ? {} : { fixedDossier: itemOptions.fixedDossier }),
   });
   return { ports: crew.ports, steps };
