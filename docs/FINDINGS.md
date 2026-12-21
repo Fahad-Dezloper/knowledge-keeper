@@ -307,7 +307,78 @@ Ids mark a leading underscore as `internal`. Without that, `_append`, which come
   - case and punctuation differences.
 - **The `gh` wrapper** refuses, in code, every command but `api --method GET` on four read paths, and refuses every field, input and header flag.
 
+## The crew: Historian, Skeptic and Scribe
+
+**The Historian and the Skeptic were tested only with scripted models.** No model key exists on this machine, so no real model has played either role. Their tests use Omega's `scriptedModel` and `liveOrScripted` (which stays scripted without `OMEGA_LIVE_MODEL`).
+
+Those tests show:
+- the Historian hands off to the Skeptic through a real Omega handoff (`omega_handoff`, `handoffChain` `historian > skeptic`);
+- the Skeptic sees the Historian's dossier through the handoff;
+- a Skeptic reply that breaks its schema gets one repair turn;
+- a run without a handoff is refused;
+- source text reaches the models only inside sealed `<untrusted-source>` blocks, never in a system prompt.
+
+Two things about Omega 1.7.0 shaped the design:
+- **The handoff's `payload` does not reach the target agent.** Only the source agent's message and the handoff `reason` do. So the Historian puts its dossier in its message text, and code reads it from the transcript.
+- **`runJson` holds only the agent that answers last to the output schema,** here the Skeptic. Repair turns go to that agent too.
+
+**The quote checker has the final word.** A reason the Skeptic keeps is still dropped if its quote is not in the named source. A quote shorter than 4 words or 20 characters is refused as too short, before any source is searched.
+
+**`npm run item` without a key** prints which variables to set, stops before the Historian, writes nothing (no `runs/`, no worktree) and exits 2.
+
+### The Scribe, for real, on `core-finalize`
+
+The hand-written dossier is `fixtures/verified/core-finalize.json`. Its quotes come from commit `4e1c6144` and pull request #256 in `.work/cache/`, and the workflow's verify step checked them again. One behaviour, the promise following the archive module's events, has no source, so it carries a question instead of a reason.
+
+Command: `npm run item -- core-finalize --dossier fixtures/verified/core-finalize.json`, run once from an unsandboxed shell.
+
+| Check | Result |
+|---|---|
+| Exit, wall time | 0, 76 s. The write step took 74 s |
+| Tirion | `exit_code` 0, `sandbox_degraded` `false`, `effective_model` `claude-opus-5-5` |
+| Both session ids in the ledger | ours `keeper-core-finalize-1`, Tirion's `sess_0abd48cefdc4412b` |
+| Changed files, read from git | `test/keeper-core-finalize.js`, `docs/why/core-finalize.md`, committed by the crew as `5b0d7c74` on `keeper/core-finalize` |
+| Allowed paths | passed |
+| Target's tests, 3 runs on unchanged source | passed, 44 passing (40 before, plus 4 new) |
+| Can-fail, one break per new test, in a scratch copy | 4 of 4 tests failed when broken |
+| Leftover processes | none. The registry recorded Tirion's tree, including `claude` and `sh`, and closed the run |
+| Main clone | unchanged. Remote is still only the fork. Nothing was pushed |
+| Verdict | `parked`: "single-item run: every check passed; not pushed or merged by design" |
+| The same command again | "This item already finished; nothing ran again." |
+
+The check step printed 1 s. That looked short, so I ran the same checks again by hand on the same change set. They took 1363 ms, and every can-fail break made its test fail:
+- `FINALIZING` and `ABORTED` were each swapped for another code;
+- the module's `end` was swapped for `finish`;
+- `reject(err)` was swapped for `resolve()`.
+
+The hand run found one bug, now fixed: mocha's path was built from a relative folder name. The real run passed an absolute path, so it was not affected.
+
+I read the test and the why-note myself:
+- **The tests check today's behaviour,** including the exact error object being emitted and rejected.
+- **The why-note gives only the dossier's quotes** with their sources, puts the unexplained behaviour under "Questions for the main author", names no one, and states no number.
+
+### The kill test, extended
+
+It now runs the same workflow as `npm run item`, with scripted models and fake checks, and kills it at 32 points. The 5 new points are:
+- after the investigation's intent;
+- in the middle of the Skeptic's model call;
+- after the investigation, before its done record;
+- between the test runs and the can-fail check;
+- after the can-fail check.
+
+Besides the earlier checks, each case checks two more things:
+- the models run again only when the crew died during the investigation, before its done record;
+- a kill after the investigation step finished, but before its checkpoint, reuses the ledger's result. The models are not paid twice.
+
+**Result:** 32 of 32, three runs in a row, about 25 to 28 s each.
+
+**Where the tests must run.** The tests and the Scribe need `ps` and Omega's seatbelt, and Tirion's own sandbox, where this was built, blocks both (`spawnSync /bin/ps EPERM`, `sandbox_apply: Operation not permitted`). Those runs were made outside it.
+
 ## Not tested
+
+- The Historian and the Skeptic with a real model: no key exists here yet.
+- A real model usage limit. The pause is built and tested with made-up messages only.
+- The Scribe on more than one item, a repair round, or a Tirion result left unknown by a real failure.
 
 - The Surveyor with SonarQube data for the fork, which has none yet. That path is tested with a fake server and checked against the `knowledge-keeper` project.
 

@@ -4,7 +4,7 @@
 
 Overnight, a small crew of agents finds important code with one main author, locks in how it behaves with tests, and recovers why it works that way from the project's history. Every reason must point to evidence. When there is none, the crew writes a question for the author instead of guessing.
 
-**Status:** the crew is not built yet. This repository holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
+**Status:** one item runs from start to finish with `npm run item`. The Gatekeeper (push, pull request, quality gate, merge), the night and the letter are not built yet. This repository also holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Setup
 
@@ -29,7 +29,7 @@ The tests start and kill real processes and read their start times with `ps`, so
 | `processes.jsonl` | Every process the crew started, with its start time |
 | `night.lock.<n>` | Who is running. The highest number counts |
 
-`src/kill-and-restart.test.ts` kills a small crew at 27 points across all nine steps and checks that nothing outside happens twice. It uses fakes for git, GitHub, SonarQube and Tirion.
+`src/kill-and-restart.test.ts` kills a small crew at 32 points across all nine steps and checks that nothing outside happens twice, and that a finished investigation never calls the models again. It runs the same workflow as `npm run item` (`src/item/workflow.ts`), with scripted Historian and Skeptic models and fakes for git, GitHub, SonarQube, Tirion and the checks.
 
 ## Choosing the work and checking sources
 
@@ -47,6 +47,27 @@ git clone https://github.com/Fahad-Dezloper/node-archiver.git .work/target/node-
 
 `src/quote-check.ts` keeps a reason only if its exact quote, ignoring whitespace, is in the commit, pull request or issue it names. Every other reason becomes a question for the author. Settings and their defaults are in `.env.example`, and no token is needed.
 
+## One item: `npm run item`
+
+```sh
+npm run item -- core-finalize
+npm run item -- core-finalize --dossier fixtures/verified/core-finalize.json
+```
+
+| Step | Who | What |
+|---|---|---|
+| investigate | Historian, then Skeptic | Two Omega agents with a real Omega handoff. The Historian proposes behaviours and reasons with exact quotes. The Skeptic tries to reject each reason. Commit and pull request text reaches them only as marked, untrusted data |
+| verify | Code | The quote checker has the final word. A reason it refuses becomes a question for the main author, and so does a quote shorter than 4 words or 20 characters |
+| write | Scribe: headless Tirion under Omega | Writes one test file and one why-note in its own git worktree, `.work/worktrees/<item>` on branch `keeper/<item>` |
+| check | Code | Only `test/**` and `docs/why/**` changed, the target's tests pass three times, and each new test fails when the behaviour it names is broken in a scratch copy |
+
+- **It never pushes, opens a pull request or merges.** It ends with a `parked` verdict that says so.
+- **The same command resumes.** Finished steps are skipped, and a Tirion session that ended without a result continues.
+- **The Historian and the Skeptic need a model.** Set `KEEPER_MODEL` and its key, such as `ANTHROPIC_API_KEY`, in the environment or in `.env` (see `.env.example`). Without them, the command says so and stops before the Historian, having written nothing.
+- **`--dossier` skips the models.** It takes a hand-written VerifiedDossier, whose quotes still go through the quote checker.
+- **Where it must run.** The Scribe starts Tirion in Omega's macOS sandbox, which cannot start inside another sandbox, so run it from a normal terminal. It also needs a signed-in `tirion` and uses model quota.
+- **Exit codes:** 0 finished, 2 no model key, 3 Tirion's result is unknown (run again), 75 paused for a model usage limit (run again after the reset).
+
 ## Spikes
 
 | Command | Question | Needs |
@@ -57,6 +78,7 @@ git clone https://github.com/Fahad-Dezloper/node-archiver.git .work/target/node-
 | `npm run spike:4` | Do Omega's timeout and cancel stop Tirion's Claude processes too? | The same as `spike:1` |
 | `npm run spike:5` | Can a restart stop a Tirion that outlived its crew? | The same as `spike:1` |
 | `npm run spike:6` | Can a headless Tirion start Tirion's shared background service? | The same as `spike:1` |
+| `npm run spike:7` | What is the tightest shell sandbox and network setup the Scribe can use? | The same as `spike:1` |
 
 ## License
 
