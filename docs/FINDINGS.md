@@ -598,9 +598,18 @@ Not run. The session's reviewer held `npm run bad-pr-demo` because it opens a de
 
 - `npm run typecheck` and `npm run lint` pass. `npm test`: 50 files, 609 tests, all passing, run outside the sandbox (`/bin/ps`).
 
+### Follow-up, Dec 21, 2026 (UTC): PR #3 merged, PR #1 merged, bad-PR demo run
+
+- The operator merged [PR #3](https://github.com/Fahad-Dezloper/node-archiver/pull/3) (`sonar.sources=.`, `sonar.exclusions=test/**`, `sonar.tests=test`) to fix the setup flaw above: without `sonar.tests`, a tests-only PR got 0% new coverage. Its own gate was OK at `1f879ae`. `master` is now `db0588f`.
+- `master` was merged into `keeper/core-append` (new head `b4bc70c69292302b985c907cb0426d53f2f90c57`, pushed without force). `npm run item -- core-append --publish --retry-gate --night rehearsal-1` then adopted that head. CI was success and the SonarQube gate was **OK** for that exact head. The Gatekeeper **merged PR #1** as `fdc539a329a1ecf8719db9fab90fd857c2b4e527`.
+- SonarCloud PR 1 entry: `commit.sha` `b4bc70c6…`, `analysisDate` 13:47:56, `qualityGateStatus` OK, 0 bugs, 0 vulnerabilities, 0 code smells.
+- Verdict line (`runs/rehearsal-1/ledger.jsonl`, 13:48:43Z): `outcome` `merged`, `pullRequest` 1, `headCommit` `b4bc70c…`, `gate` OK, `ci` success, `checks` `allowedPaths` true / `passingRuns` 3 / `canFail` true.
+- `npm run bad-pr-demo -- 1` opened [PR #4](https://github.com/Fahad-Dezloper/node-archiver/pull/4) at `dd0307976d6a94c85edab9a5739767e2e69a9dd8`. Verdict: **parked**, "allowed paths: pull request #4 changes files outside test/** and docs/why/**: README.md". It did not merge: GitHub shows `merged` false, `state` open. Its GitHub calls were `git push` and the allow-listed POST/GET on `pulls` and `pulls/4/files` only.
+- Still for the operator: close PR #4 and delete `keeper/bad-demo-1`. The "Not tested" bullet below on a real merge and the demo is now out of date; a real repair round is still untested.
+
 ## Not tested
 
-- A real merge by the Gatekeeper, a real repair round and the bad-PR demo against the real fork (task 8: PR #1 parked on a quality gate ERROR caused by setup, and the demo was not run). These are tested with fakes only.
+- A real merge by the Gatekeeper, a real repair round and the bad-PR demo against the real fork (task 8: PR #1 first parked on a quality gate ERROR caused by setup; see the follow-up above for the later merge and the demo). A repair round is tested with fakes only.
 
 - The Historian and the Skeptic on more than one item, or with a second live run to compare.
 - A real plan usage limit, for Tirion or for the `claude` provider. The pause is tested with made-up messages and a fake `claude` only.
