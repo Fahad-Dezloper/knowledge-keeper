@@ -6,7 +6,10 @@ import type { Dossier, WorkItem } from "../schemas.ts";
 import { scriptedCrew } from "../testing/scripted-crew.ts";
 import { dossierFromTranscript, investigate, InvestigationError } from "./investigate.ts";
 import { buildPacket } from "./packet.ts";
-import { applyVerdicts } from "./skeptic.ts";
+import { buildFacts } from "../letter/facts.ts";
+import { createLetterWriter } from "../letter/writer.ts";
+import { createHistorian } from "./historian.ts";
+import { applyVerdicts, createSkeptic } from "./skeptic.ts";
 
 const COMMIT = "c".repeat(40);
 const fetchedAt = "2026-12-21T00:00:00.000Z";
@@ -149,6 +152,21 @@ describe("the Historian hands off to the Skeptic", () => {
     const result = await investigate(INPUT, { historian, skeptic });
     expect(result.dossier).toEqual(DOSSIER);
     expect(scripted.historian.calls).toBe(0);
+  });
+});
+
+describe("rule 6: no agent gets a tool that changes anything", () => {
+  it("gives the Historian only its handoff, and the Skeptic and the letter writer no tools at all", () => {
+    const historian = createHistorian("m");
+    const skeptic = createSkeptic("m");
+    const writer = createLetterWriter(buildFacts([], { night: "n", fork: "o/f" }), "m");
+    for (const created of [historian, skeptic, writer]) {
+      expect(created.tools).toEqual([]);
+      expect(created.spec.toolAccess).toBeUndefined();
+    }
+    expect(historian.spec.handoffs).toEqual(["skeptic"]);
+    expect(skeptic.spec.handoffs ?? []).toEqual([]);
+    expect(writer.spec.handoffs ?? []).toEqual([]);
   });
 });
 

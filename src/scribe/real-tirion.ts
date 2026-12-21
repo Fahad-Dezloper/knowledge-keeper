@@ -6,6 +6,7 @@ import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createShellSubagentProfile, LocalSandbox, SubagentSupervisor } from "@future-agi/omega-core";
 import { runCommand, type RunCommand } from "../command.ts";
+import { RUN_TOKEN_VARIABLE } from "../processes.ts";
 import type { TirionPort, TirionRequest } from "../ports.ts";
 import type { ChangeSet } from "../schemas.ts";
 import { readTirionResult } from "../tirion-result.ts";
@@ -33,6 +34,20 @@ export interface RealTirionOptions {
 export const resultPathFor = (stateDir: string, { itemId, round }: Pick<TirionRequest, "itemId" | "round">): string =>
   join(stateDir, itemId, `tirion-result-${String(round)}.json`);
 
+/** SPEC rules 6 and 9: the only variables Tirion may get. The run token lets the process registry find it. */
+export const TIRION_ENV_ALLOWED: readonly string[] = ["HOME", "USER", "PATH", RUN_TOKEN_VARIABLE];
+
+/**
+ * The environment Tirion starts with, refused when it holds anything beyond `TIRION_ENV_ALLOWED`. With no
+ * GitHub, SonarQube or model token, Tirion cannot change issues, pull requests or the quality gate.
+ */
+export function scribeEnv(base: Readonly<Record<string, string>>, extra: Readonly<Record<string, string>> = {}): Record<string, string> {
+  const env = { ...base, ...extra };
+  const refused = Object.keys(env).filter((name) => !TIRION_ENV_ALLOWED.includes(name));
+  if (refused.length > 0) throw new Error(`Refusing to start Tirion with ${refused.join(", ")} in its environment: only ${TIRION_ENV_ALLOWED.join(", ")} may reach it`);
+  return env;
+}
+
 /** Omega's LocalSandbox copies PATH, HOME and temp variables from this process, so they are swapped while it starts. */
 async function withProcessEnv<T>(env: Record<string, string>, work: () => Promise<T>): Promise<T> {
   const host = process.env;
@@ -54,7 +69,7 @@ export function createRealTirion(options: RealTirionOptions): TirionPort {
       mkdirSync(dirname(resultPath), { recursive: true });
       // A result left by an earlier, killed run must never be read as this run's result.
       rmSync(resultPath, { force: true });
-      const env = { ...options.env, ...extraEnv };
+      const env = scribeEnv(options.env, extraEnv);
       const sandbox = await withProcessEnv(
         env,
         () =>

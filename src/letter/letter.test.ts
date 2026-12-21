@@ -155,6 +155,13 @@ describe("the letter checker", () => {
     expect(result).toMatchObject({ source: "template", fallback: "the checked letter lost core-append under ## Questions for the main author" });
   });
 
+  it("falls back to the template when the model's letter leaves out behaviour that looks wrong (rule 7)", async () => {
+    const silent = templateLetter(facts).replace(/## Looks wrong\n[^\n]*\n/, "## Looks wrong\n- Nothing was flagged. [ledger](ledger.jsonl)\n");
+    const result = await produceLetter(facts, AUTHORS, () => Promise.resolve(silent));
+    expect(result).toMatchObject({ source: "template", fallback: "the checked letter lost core-append under ## Looks wrong" });
+    expect(result.markdown).toContain("- **Looks wrong**: `core-append`: Silently drops an empty name");
+  });
+
   it("lets the template through untouched, with every required part in order", () => {
     const letter = templateLetter(facts);
     const checked = verifyLetter(letter, facts, AUTHORS);

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TirionResult } from "../tirion-result.ts";
 import { GitFixture } from "../testing/git-fixture.ts";
 import { buildScribePrompt, testFileFor, whyNoteFor } from "./prompt.ts";
-import { createRealTirion, resultPathFor } from "./real-tirion.ts";
+import { createRealTirion, resultPathFor, scribeEnv } from "./real-tirion.ts";
 import { detectUsageLimit, parseScribeAnswer, UsageLimitPause } from "./report.ts";
 import { changedSince, ensureWorktree, WorktreeError } from "./worktree.ts";
 
@@ -95,6 +95,16 @@ function target(): { repo: GitFixture; base: string; worktree: string } {
   cleanup.push(outside);
   return { repo, base, worktree: join(outside, "core-append") };
 }
+
+describe("scribeEnv: rules 6 and 9, no secrets reach Tirion", () => {
+  it("passes HOME, USER, PATH and the run token", () => {
+    expect(scribeEnv({ HOME: "/h", USER: "u", PATH: "/usr/bin" }, { KEEPER_RUN_TOKEN: "t" })).toEqual({ HOME: "/h", USER: "u", PATH: "/usr/bin", KEEPER_RUN_TOKEN: "t" });
+  });
+
+  it.each(["GH_TOKEN", "GITHUB_TOKEN", "SONAR_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "NODE_OPTIONS"])("refuses to start Tirion with %s", (name) => {
+    expect(() => scribeEnv({ HOME: "/h", USER: "u", PATH: "/usr/bin" }, { [name]: "x" })).toThrow(new RegExp(`Refusing to start Tirion with ${name}`));
+  });
+});
 
 describe("changedSince", () => {
   it("lists committed and pending changes once each, in alphabetical order whatever the case", async () => {

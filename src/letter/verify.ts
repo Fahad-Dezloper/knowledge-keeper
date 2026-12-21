@@ -134,6 +134,11 @@ export function missingParts(markdown: string, facts: LetterFacts): string[] {
     const keys = [...facts.items.filter(({ outcome }) => outcome === "parked").map(({ itemId }) => itemId), ...facts.unfinished.map(({ key }) => key)];
     for (const key of keys) if (!needsYou.includes(key)) missing.push(`${key} under ${SECTIONS.needsYou}`);
   }
+  // Rule 7: behaviour that looks wrong is never locked in silently, so a letter that drops it is refused.
+  const looksWrong = sectionText(SECTIONS.looksWrong);
+  if (looksWrong !== undefined) {
+    for (const { itemId } of facts.items.filter((item) => item.looksWrong.length > 0)) if (!looksWrong.includes(itemId)) missing.push(`${itemId} under ${SECTIONS.looksWrong}`);
+  }
   // Every item whose investigation asked the author something must keep its questions.
   const questions = sectionText(SECTIONS.questions);
   if (questions !== undefined) {
