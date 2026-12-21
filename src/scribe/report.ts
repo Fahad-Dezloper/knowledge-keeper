@@ -37,7 +37,9 @@ export class UsageLimitPause extends Error {
   }
 }
 
-const LIMIT = /usage limit|rate[ -]limit|limit (?:was |has been )?reached|too many requests|quota exceeded|out of (?:usage|credits)/i;
+const LIMIT = /usage limit|rate[ -]limit|limit (?:was |has been )?reached|hit your limit|too many requests|quota exceeded|out of (?:usage|credits)/i;
+/** Claude Code's older form: `Claude AI usage limit reached|<unix seconds>`. */
+const EPOCH = /\|(\d{10})\b/;
 const ISO = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})/;
 const RELATIVE = /(?:in|after)\s+(\d+)\s*(second|minute|hour)s?/i;
 const UNIT_MS = { second: 1_000, minute: 60_000, hour: 3_600_000 } as const;
@@ -48,11 +50,18 @@ const UNIT_MS = { second: 1_000, minute: 60_000, hour: 3_600_000 } as const;
  */
 export function detectUsageLimit(result: TirionResult, now: Date = new Date()): UsageLimitPause | undefined {
   if (result.exitCode === 0) return undefined;
-  const text = [result.error ?? "", result.finalText, result.exitClassification].join("\n");
-  if (!LIMIT.test(text)) return undefined;
+  return usageLimitFromText([result.error ?? "", result.finalText, result.exitClassification].join("\n"), now);
+}
+
+/** A pause if `text` says a usage limit was reached, with the reset time when the text gives one. */
+export function usageLimitFromText(text: string, now: Date = new Date(), resetsAtSeconds?: number): UsageLimitPause | undefined {
+  if (!LIMIT.test(text) && resetsAtSeconds === undefined) return undefined;
   const iso = ISO.exec(text)?.[0];
+  const epoch = EPOCH.exec(text)?.[1];
   let resumeAt: string | undefined;
-  if (iso !== undefined && !Number.isNaN(Date.parse(iso))) resumeAt = new Date(iso).toISOString();
+  if (resetsAtSeconds !== undefined) resumeAt = new Date(resetsAtSeconds * 1_000).toISOString();
+  else if (epoch !== undefined) resumeAt = new Date(Number(epoch) * 1_000).toISOString();
+  else if (iso !== undefined && !Number.isNaN(Date.parse(iso))) resumeAt = new Date(iso).toISOString();
   else {
     const relative = RELATIVE.exec(text);
     const unit = relative?.[2]?.toLowerCase() as keyof typeof UNIT_MS | undefined;
