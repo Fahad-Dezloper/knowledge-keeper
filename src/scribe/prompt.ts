@@ -7,7 +7,9 @@ export const testFileFor = (itemId: string): string => `test/keeper-${itemId}.js
 export const whyNoteFor = (itemId: string): string => `docs/why/${itemId}.md`;
 
 export function buildScribePrompt(item: WorkItem, verified: VerifiedDossier): string {
-  const dossier = JSON.stringify(verified, null, 1).replaceAll("</dossier", "<\\/dossier");
+  // Rejected reasons stay out: a quote the checker refused must never be offered to the Scribe to cite.
+  const shown = { behaviours: verified.behaviours, questions: verified.questions };
+  const dossier = JSON.stringify(shown, null, 1).replaceAll("</dossier", "<\\/dossier");
   return [
     `You are in a git worktree of this project at commit ${item.baseCommit}. Lock in how \`${item.functionName}\` in ${item.file} behaves today, and write down why, from evidence only.`,
     "",

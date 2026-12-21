@@ -1,5 +1,5 @@
 /** The outside world as the crew sees it. Real versions come later; tests use the ones in src/testing. */
-import type { PullRequest } from "./actions.ts";
+import type { ActionDetail, ActionResult, PullRequest } from "./actions.ts";
 import type { ProcessRegistry } from "./process-registry.ts";
 import type { ChangeSet, Gate } from "./schemas.ts";
 
@@ -43,13 +43,19 @@ export interface TirionPort {
   inspect(request: TirionRequest): Promise<ChangeSet>;
 }
 
+/** Historian -> Skeptic for one item. The port gathers the item's code and sources itself. */
+export interface InvestigatorPort {
+  investigate(itemId: string, detail: ActionDetail<"investigate">): Promise<ActionResult<"investigate">>;
+}
+
 export interface Ports {
   readonly git: GitPort;
   readonly github: GitHubPort;
   readonly sonar: SonarPort;
   readonly tirion: TirionPort;
+  readonly investigator: InvestigatorPort;
 }
 
-export interface ActionContext extends Pick<Ports, "git" | "github" | "tirion"> {
+export interface ActionContext extends Pick<Ports, "git" | "github" | "tirion" | "investigator"> {
   readonly processes: Pick<ProcessRegistry, "track">;
 }

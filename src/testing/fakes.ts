@@ -9,8 +9,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PullRequest } from "../actions.ts";
+import { investigate } from "../crew/investigate.ts";
+import type { InvestigationInput } from "../crew/packet.ts";
 import type { Ports } from "../ports.ts";
+import type { Dossier, SkepticVerdicts } from "../schemas.ts";
+import { recordEffect } from "./effects.ts";
 import { appendJsonLine, readJsonLines } from "./jsonl.ts";
+import { scriptedCrew } from "./scripted-crew.ts";
 
 export type Call =
   | { readonly kind: "push"; readonly branch: string; readonly commit: string }
@@ -48,9 +53,11 @@ export interface FakeOptions {
   readonly pause?: (point: string) => Promise<void>;
   /** Makes Tirion hang after its first file, so it is certainly still running when the crew is killed. */
   readonly holdTirion?: boolean;
+  /** What the scripted Historian and Skeptic answer. Each model run is recorded as a `model` effect. */
+  readonly investigation?: { readonly input: InvestigationInput; readonly dossier: Dossier; readonly verdicts: SkepticVerdicts };
 }
 
-export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirion = false }: FakeOptions = {}): Ports {
+export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirion = false, investigation }: FakeOptions = {}): Ports {
   const change = async (name: string, call: Call): Promise<void> => {
     await pause(`${name}:before`);
     addCall(world, call);
@@ -86,6 +93,24 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
       },
     },
     sonar: { gate: ({ headCommit }) => Promise.resolve({ status: "OK", commit: headCommit }) },
+    investigator: {
+      investigate: async () => {
+        if (investigation === undefined) throw new Error("No investigation was scripted");
+        await pause("investigate:before");
+        recordEffect(world, "model", "started");
+        // A real Omega handoff on scripted models. The Skeptic's turn is where a kill lands mid-call.
+        const crew = scriptedCrew(investigation.dossier, [
+          async () => {
+            await pause("investigate:middle");
+            return JSON.stringify(investigation.verdicts);
+          },
+        ]);
+        const result = await investigate(investigation.input, crew);
+        recordEffect(world, "model", "finished");
+        await pause("investigate:after");
+        return { ...result, handoffChain: [...result.handoffChain] };
+      },
+    },
     tirion: {
       run: async ({ itemId, round, sessionId }, env) => {
         await pause("tirion:before");

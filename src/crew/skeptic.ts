@@ -3,26 +3,13 @@
  * keeps must still pass the quote checker, which has the final word.
  */
 import { agent, type OmegaAgent } from "@future-agi/omega-core";
-import { z } from "zod";
 import type { Source } from "../evidence/sources.ts";
 import { checkQuotes } from "../quote-check.ts";
-import { itemIdSchema, type Dossier, type VerifiedDossier } from "../schemas.ts";
+import { skepticVerdictsSchema, type Dossier, type SkepticVerdicts, type VerifiedDossier } from "../schemas.ts";
 import { RESPECT_RULE, UNTRUSTED_RULE } from "./packet.ts";
 
 export const SKEPTIC_ID = "skeptic";
-
-export const skepticVerdictsSchema = z.strictObject({
-  verdicts: z.array(
-    z.strictObject({
-      behaviourId: itemIdSchema,
-      /** The reason's place in that behaviour's list, from 0. */
-      reasonIndex: z.int().nonnegative(),
-      keep: z.boolean(),
-      why: z.string().min(1).max(500),
-    }),
-  ),
-});
-export type SkepticVerdicts = z.infer<typeof skepticVerdictsSchema>;
+export { skepticVerdictsSchema, type SkepticVerdicts };
 
 export const SKEPTIC_INSTRUCTIONS = [
   "You are the Skeptic of a crew that recovers why old code works the way it does.",

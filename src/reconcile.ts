@@ -23,6 +23,12 @@ const didNotHappen = { state: "did-not-happen" } as const;
 const unclear = (reason: string) => ({ state: "unclear", reason }) as const;
 
 const handlers: { readonly [N in ActionName]: Handler<N> } = {
+  investigate: {
+    // Model replies leave nothing to look at. Without a done record the calls are made again: the step that
+    // was running runs again, which SPEC section 4 expects. A done record means they are never paid twice.
+    observe: () => Promise.resolve(didNotHappen),
+    act: ({ investigator }, itemId, detail) => investigator.investigate(itemId, detail),
+  },
   write: {
     // Leftover processes are stopped before anything is reconciled, so nothing is still writing here.
     observe: async ({ tirion }, itemId, detail) => {

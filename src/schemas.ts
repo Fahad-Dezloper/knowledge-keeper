@@ -88,6 +88,19 @@ export const verifiedDossierSchema = z
     "a behaviour without a supported reason needs a question",
   );
 
+/** The Skeptic's answer: a verdict for each of the Historian's reasons. It can only take reasons away. */
+export const skepticVerdictsSchema = z.strictObject({
+  verdicts: z.array(
+    z.strictObject({
+      behaviourId: itemIdSchema,
+      /** The reason's place in that behaviour's list, from 0. */
+      reasonIndex: z.int().nonnegative(),
+      keep: z.boolean(),
+      why: z.string().min(1).max(500),
+    }),
+  ),
+});
+
 /**
  * What the Scribe says it wrote, as structured output. Only a claim: code checks every part of it against
  * git and by running the tests. `breakWith` is the one change to the source that should make the test fail.
@@ -177,6 +190,7 @@ export type Dossier = z.infer<typeof dossierSchema>;
 export type VerifiedDossier = z.infer<typeof verifiedDossierSchema>;
 export type ChangeSet = z.infer<typeof changeSetSchema>;
 export type CompleteChangeSet = z.infer<typeof completeChangeSetSchema>;
+export type SkepticVerdicts = z.infer<typeof skepticVerdictsSchema>;
 export type ScribeTest = z.infer<typeof scribeTestSchema>;
 export type ScribeReport = z.infer<typeof scribeReportSchema>;
 export type Gate = z.infer<typeof gateSchema>;

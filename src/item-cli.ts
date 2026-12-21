@@ -1,0 +1,175 @@
+/**
+ * npm run item -- <item id> [--dossier <file>]
+ *
+ * Runs one surveyed item from start to finish: Historian -> Skeptic -> quote checker -> Scribe -> checks.
+ * It never pushes, opens a pull request or merges. Run the same command again to resume: finished steps
+ * are skipped, and a Scribe session that ended without a result continues.
+ *
+ * `--dossier` takes a hand-written VerifiedDossier in place of the Historian and the Skeptic. Its quotes
+ * still go through the quote checker.
+ *
+ * Prints ids, paths, counts and checks only: never source text, never a key, never a person's name.
+ * Exit codes: 0 finished, 1 error, 2 no model key, 3 Tirion's result unknown, 75 paused for a usage limit.
+ */
+import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { runChecks } from "./checks/run-checks.ts";
+import { runChecked, runCommand } from "./command.ts";
+import { loadConfig } from "./config.ts";
+import { investigate } from "./crew/investigate.ts";
+import type { InvestigationInput } from "./crew/packet.ts";
+import { collectEvidence, type Evidence } from "./evidence/collect.ts";
+import type { Source } from "./evidence/sources.ts";
+import { GhReader } from "./gh.ts";
+import { createItemSteps, runItem, STEP_NAMES, type StepName } from "./item/workflow.ts";
+import { createModelProviders, loadModelConfig } from "./model-config.ts";
+import { openNight } from "./night.ts";
+import type { Ports } from "./ports.ts";
+import { UnknownResultError } from "./reconcile.ts";
+import { verifiedDossierSchema, type VerifiedDossier, type WorkItem } from "./schemas.ts";
+import { createRealTirion } from "./scribe/real-tirion.ts";
+import { UsageLimitPause } from "./scribe/report.ts";
+import { ensureWorktree } from "./scribe/worktree.ts";
+import type { SurveyResult } from "./surveyor/survey.ts";
+
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { dossier: { type: "string" } } });
+const itemId = positionals[0];
+if (itemId === undefined) {
+  console.error("Usage: npm run item -- <item id> [--dossier <verified-dossier.json>]");
+  process.exit(1);
+}
+
+const config = loadConfig();
+const root = process.cwd();
+const commit = (await runChecked(runCommand, "git", ["rev-parse", "HEAD"], { cwd: config.targetDir })).trim();
+const survey = JSON.parse(readFileSync(join(config.workDir, "survey", `${commit}.json`), "utf8")) as SurveyResult;
+const surveyed = survey.items.find(({ id }) => id === itemId);
+const where = survey.locations[itemId];
+if (surveyed === undefined || where === undefined) {
+  console.error(`No item ${itemId} in the survey of ${commit}. Run npm run survey first.`);
+  process.exit(1);
+}
+const item: WorkItem = surveyed;
+const location: { readonly startLine: number; readonly endLine: number } = where;
+
+let fixedDossier: VerifiedDossier | undefined;
+if (values.dossier !== undefined) {
+  fixedDossier = verifiedDossierSchema.parse(JSON.parse(readFileSync(resolve(values.dossier), "utf8")));
+  if (fixedDossier.itemId !== itemId) throw new Error(`The dossier is for ${fixedDossier.itemId}, not ${itemId}`);
+}
+
+// Before anything is written: without a model, stop here, before the Historian.
+const models = loadModelConfig({ dotEnvPath: join(root, ".env") });
+if (fixedDossier === undefined && models.kind !== "live") {
+  console.log(`${models.message}\nStopping before the Historian. Nothing was written. (Use --dossier to run the Scribe on a hand-written dossier.)`);
+  process.exit(2);
+}
+const live = models.kind === "live" ? models : undefined;
+
+const gh = new GhReader();
+let evidence: Evidence | undefined;
+async function gatherEvidence(): Promise<Evidence> {
+  evidence ??= await collectEvidence(
+    { file: item.file, startLine: location.startLine, endLine: location.endLine, commit: item.baseCommit },
+    { repo: config.targetDir, cacheDir: join(config.workDir, "cache"), upstreamRepo: config.upstreamRepo, gh },
+  );
+  return evidence;
+}
+const sources = async (): Promise<readonly Source[]> => {
+  const { commits, threads } = await gatherEvidence();
+  return [...commits, ...threads];
+};
+
+const worktreeFor = (id: string): string => join(config.workDir, "worktrees", id);
+const nodeBin = dirname(process.execPath);
+const PATH = [nodeBin, "/usr/bin", "/bin", "/usr/sbin", "/sbin"].join(":");
+const HOME = process.env["HOME"] ?? "";
+const USER = process.env["USER"] ?? "";
+
+const refuse = (what: string) => (): never => {
+  throw new Error(`npm run item never ${what}`);
+};
+const ports: Ports = {
+  git: { remoteHead: refuse("reads remote branches"), push: refuse("pushes") },
+  github: { pullRequests: refuse("looks up pull requests"), openPullRequest: refuse("opens pull requests"), merge: refuse("merges") },
+  sonar: { gate: refuse("polls the quality gate") },
+  tirion: createRealTirion({ worktreeFor, stateDir: join(config.workDir, "scribe"), env: { HOME, USER, PATH } }),
+  investigator: {
+    investigate: async () => {
+      if (live === undefined) throw new Error("No model is configured");
+      const text = await runChecked(runCommand, "git", ["show", `${item.baseCommit}:${item.file}`], { cwd: config.targetDir });
+      const input: InvestigationInput = {
+        item,
+        code: { startLine: where.startLine, endLine: where.endLine, text: text.split("\n").slice(where.startLine - 1, where.endLine).join("\n") },
+        sources: await sources(),
+      };
+      const result = await investigate(input, createModelProviders(live));
+      return { ...result, handoffChain: [...result.handoffChain] };
+    },
+  },
+};
+
+const night = await openNight({ runsDir: join(root, "runs"), night: "items", ports, secrets: live?.secrets ?? [] });
+const started: StepName[] = [];
+try {
+  if (night.recovery.stopped.some(({ stopped }) => stopped.length > 0)) console.log(`Stopped leftover processes from an earlier run: ${String(night.recovery.stopped.flatMap(({ stopped }) => stopped).length)}`);
+  console.log(`${itemId}: ${item.functionName} in ${item.file}:${String(where.startLine)}-${String(where.endLine)} at ${item.baseCommit.slice(0, 12)}`);
+  console.log(fixedDossier === undefined ? `models: Historian ${live?.historian ?? "?"}, Skeptic ${live?.skeptic ?? "?"}` : "dossier: hand-written, Historian and Skeptic not used");
+  const steps = createItemSteps({
+    itemId,
+    night,
+    sonar: ports.sonar,
+    loadItem: () => item,
+    sources: (selected) => (selected.id === itemId ? sources() : Promise.reject(new Error("unexpected item"))),
+    models: live === undefined ? { historian: "hand-written", skeptic: "hand-written" } : { historian: live.historian, skeptic: live.skeptic },
+    prepareWorktree: (selected) => ensureWorktree({ repo: config.targetDir, dir: worktreeFor(selected.id), itemId: selected.id, baseCommit: selected.baseCommit }),
+    checks: (changes, worktree) => runChecks(changes, worktree, { run: runCommand, env: { PATH, HOME }, scratchRoot: tmpdir() }),
+    publish: false,
+    ...(fixedDossier === undefined ? {} : { fixedDossier }),
+  });
+  const outcome = await runItem({
+    itemId,
+    night,
+    steps,
+    wrap: async (name, run) => {
+      if (started.length === 0) {
+        const skipped = STEP_NAMES.slice(0, STEP_NAMES.indexOf(name));
+        if (skipped.length > 0) console.log(`resumed: skipped finished steps ${skipped.join(", ")}`);
+      }
+      started.push(name);
+      const at = Date.now();
+      process.stdout.write(`step ${name} ... `);
+      const result = await run();
+      console.log(`done (${String(Math.round((Date.now() - at) / 1000))} s)`);
+      return result;
+    },
+  });
+  if (outcome.state === "already-finished") console.log("This item already finished; nothing ran again.");
+  const write = night.ledger.action(`${itemId}/write/1`);
+  const changes = write?.result as { sessionId?: string; tirionSessionId?: string; changedFiles?: string[]; model?: string; headCommit?: string } | undefined;
+  if (changes !== undefined) {
+    console.log(`sessions: ours ${changes.sessionId ?? "?"}, Tirion ${changes.tirionSessionId ?? "?"}; model ${changes.model ?? "?"}`);
+    console.log(`changed files at ${changes.headCommit?.slice(0, 12) ?? "?"}: ${(changes.changedFiles ?? []).join(", ")}`);
+  }
+  const verdict = night.ledger.verdictFor(itemId);
+  console.log(`verdict: ${verdict?.outcome ?? "none"}${verdict !== undefined && "reason" in verdict ? ` (${verdict.reason})` : ""}`);
+  console.log(`worktree: ${worktreeFor(itemId)}`);
+  console.log(`gh calls this run: ${String(gh.calls)}, all GET`);
+} catch (error) {
+  if (started.length > 0) console.log("stopped");
+  if (error instanceof UsageLimitPause) {
+    night.ledger.pause(itemId, error.message, error.resumeAt);
+    console.log(`Paused, not failed: ${error.message}. Run the same command again${error.resumeAt === undefined ? " later" : ` after ${error.resumeAt}`} to continue the same session.`);
+    process.exitCode = 75;
+  } else if (error instanceof UnknownResultError) {
+    console.log(`Unknown, not failed: ${error.message}. Run the same command again to continue the same Tirion session.`);
+    process.exitCode = 3;
+  } else {
+    console.error(`Failed: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  }
+} finally {
+  night.close();
+}

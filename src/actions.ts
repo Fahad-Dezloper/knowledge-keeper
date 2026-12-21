@@ -1,6 +1,9 @@
-/** The four things the crew does to the outside world. The ledger records each one as intent, then done. */
+/**
+ * The things the crew does outside itself. The ledger records each one as intent, then done. `investigate`
+ * spends model calls rather than changing the world: its done record keeps a restart from paying twice.
+ */
 import { z } from "zod";
-import { commitSchema, completeChangeSetSchema } from "./schemas.ts";
+import { commitSchema, completeChangeSetSchema, dossierSchema, skepticVerdictsSchema } from "./schemas.ts";
 
 export const branchFor = (itemId: string): string => `keeper/${itemId}`;
 
@@ -16,7 +19,10 @@ export const pullRequestSchema = z.strictObject({
 });
 export type PullRequest = z.infer<typeof pullRequestSchema>;
 
+const modelsSchema = z.strictObject({ historian: z.string().min(1), skeptic: z.string().min(1) });
+
 const detailSchemas = {
+  investigate: z.strictObject({ baseCommit: commitSchema, models: modelsSchema }),
   write: z.strictObject({
     /** 1 for the first attempt, then one more for each repair. */
     round: numberSchema,
@@ -35,6 +41,12 @@ const detailSchemas = {
 };
 
 const resultSchemas = {
+  investigate: z.strictObject({
+    dossier: dossierSchema,
+    verdicts: skepticVerdictsSchema,
+    handoffChain: z.array(z.string()),
+    models: modelsSchema,
+  }),
   write: completeChangeSetSchema,
   push: z.strictObject({ branch: branchSchema, commit: commitSchema }),
   "open-pr": pullRequestSchema,
@@ -42,7 +54,7 @@ const resultSchemas = {
 };
 
 export type ActionName = keyof typeof detailSchemas;
-export const actionNameSchema = z.enum(["write", "push", "open-pr", "merge"]);
+export const actionNameSchema = z.enum(["investigate", "write", "push", "open-pr", "merge"]);
 export type ActionDetail<N extends ActionName> = { [K in ActionName]: z.infer<(typeof detailSchemas)[K]> }[N];
 export type ActionResult<N extends ActionName> = { [K in ActionName]: z.infer<(typeof resultSchemas)[K]> }[N];
 

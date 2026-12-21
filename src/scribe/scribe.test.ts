@@ -75,6 +75,8 @@ describe("buildScribePrompt", () => {
     expect(prompt).toContain(whyNoteFor("core-append"));
     expect(prompt).toContain("the main author");
     expect(prompt.match(/<\/dossier>/g)).toHaveLength(1);
+    const withRejected = { ...verified, rejected: [{ behaviourId: "b", reason: { kind: "pr" as const, id: "1", quote: "refused words from somewhere" }, why: "not there" }] };
+    expect(buildScribePrompt(item, withRejected)).not.toContain("refused words from somewhere");
   });
 });
 

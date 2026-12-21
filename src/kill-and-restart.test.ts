@@ -88,7 +88,7 @@ describe("a crew killed with SIGKILL and started again with the same command", (
       const ledger = readLedger(join(runs, "test-night", "ledger.jsonl"));
       const intents = ledger.flatMap((record) => (record.type === "intent" ? [record] : []));
       const dones = ledger.flatMap((record) => (record.type === "done" ? [record] : []));
-      expect(intents.map(({ action }) => action)).toEqual(["write", "push", "open-pr", "merge"]);
+      expect(intents.map(({ action }) => action)).toEqual(["investigate", "write", "push", "open-pr", "merge"]);
       expect(dones.map(({ id }) => id)).toEqual(intents.map(({ id }) => id));
       const observed = intents.filter(({ id }) => dones.some((done) => done.id === id && done.how === "observed"));
       expect(observed.map(({ action }) => action)).toEqual(point in OBSERVED ? [OBSERVED[point]] : []);

@@ -45,7 +45,7 @@ export async function openNight({ runsDir, night, ports, secrets }: NightOptions
     const ledger = new Ledger(join(dir, "ledger.jsonl"), redact);
     const processes = new ProcessRegistry(join(runsDir, "processes.jsonl"));
     const stopped = await processes.stopLeftovers();
-    const context: ActionContext = { git: ports.git, github: ports.github, tirion: ports.tirion, processes };
+    const context: ActionContext = { git: ports.git, github: ports.github, tirion: ports.tirion, investigator: ports.investigator, processes };
     const reconciled = await reconcile(ledger, context);
     return {
       ledger,
