@@ -4,7 +4,7 @@
  * - each new test fails when the behaviour it names is broken, in a scratch copy.
  */
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { runChecked, type RunCommand } from "../command.ts";
 import type { ScribeTest } from "../schemas.ts";
 import { isAllowedPath } from "./allowed-paths.ts";
@@ -65,7 +65,8 @@ export function parseMochaReport(stdout: string): MochaReport | undefined {
 }
 
 async function mocha(dir: string, file: string, deps: TargetTestDeps): Promise<MochaReport | string> {
-  const bin = join(dir, "node_modules", "mocha", "bin", "mocha.js");
+  // Absolute, because mocha runs with `dir` as its working directory.
+  const bin = join(resolve(dir), "node_modules", "mocha", "bin", "mocha.js");
   const result = await deps.run("node", [bin, "--reporter", "json", file], { cwd: dir, env: deps.env, timeoutMs: deps.timeoutMs ?? 300_000 });
   return parseMochaReport(result.stdout) ?? `mocha gave no report (exit ${String(result.code)}): ${tail(result.stderr)}`;
 }

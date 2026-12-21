@@ -1,0 +1,35 @@
+{
+  "itemId": "core-finalize",
+  "behaviours": [
+    {
+      "id": "rejects-second-finalize",
+      "statement": "Calling finalize() a second time emits an error with code FINALIZING and returns a rejected promise.",
+      "looksWrong": false,
+      "reasons": [
+        { "kind": "commit", "id": "4e1c6144dd95d5caa675f0690eb99314d39e32c1", "quote": "add error codes for enhanced error handling (#256)" },
+        { "kind": "pr", "id": "256", "quote": "this should allow for more granular handling/reporting of errors." }
+      ]
+    },
+    {
+      "id": "rejects-after-abort",
+      "statement": "After abort(), finalize() emits an error with code ABORTED and returns a rejected promise.",
+      "looksWrong": false,
+      "reasons": [
+        { "kind": "pr", "id": "256", "quote": "this should allow for more granular handling/reporting of errors." }
+      ]
+    },
+    {
+      "id": "promise-follows-module",
+      "statement": "finalize() returns a promise that resolves when the archive module emits end, and rejects with the module's error when it emits error.",
+      "looksWrong": false,
+      "reasons": []
+    }
+  ],
+  "questions": [
+    {
+      "behaviourId": "promise-follows-module",
+      "text": "Why does finalize() resolve on the archive module's end event rather than on the destination stream's close or finish, and should callers rely on the promise or on those events?"
+    }
+  ],
+  "rejected": []
+}
