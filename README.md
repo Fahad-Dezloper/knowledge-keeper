@@ -56,17 +56,19 @@ npm run item -- core-finalize --dossier fixtures/verified/core-finalize.json
 
 | Step | Who | What |
 |---|---|---|
-| investigate | Historian, then Skeptic | Two Omega agents with a real Omega handoff. The Historian proposes behaviours and reasons with exact quotes. The Skeptic tries to reject each reason. Commit and pull request text reaches them only as marked, untrusted data |
+| investigate | Historian, then Skeptic | Two Omega agents with a real Omega handoff, by default on Claude Code (`src/crew/claude-code-provider.ts`). The Historian proposes behaviours and reasons with exact quotes. The Skeptic tries to reject each reason. Commit and pull request text reaches them only as marked, untrusted data |
 | verify | Code | The quote checker has the final word. A reason it refuses becomes a question for the main author, and so does a quote shorter than 4 words or 20 characters |
 | write | Scribe: headless Tirion under Omega | Writes one test file and one why-note in its own git worktree, `.work/worktrees/<item>` on branch `keeper/<item>` |
 | check | Code | Only `test/**` and `docs/why/**` changed, the target's tests pass three times, and each new test fails when the behaviour it names is broken in a scratch copy |
 
 - **It never pushes, opens a pull request or merges.** It ends with a `parked` verdict that says so.
 - **The same command resumes.** Finished steps are skipped, and a Tirion session that ended without a result continues.
-- **The Historian and the Skeptic need a model.** Set `KEEPER_MODEL` and its key, such as `ANTHROPIC_API_KEY`, in the environment or in `.env` (see `.env.example`). Without them, the command says so and stops before the Historian, having written nothing.
+- **Models come from the operator's own Claude Code sign-in by default.** The Historian and the Skeptic run through the unmodified `claude` CLI (`claude -p`, no tools), which uses the plan you signed in with. The crew never reads, copies or stores Claude credentials. It only starts the binary and checks sign-in with `claude auth status --json`. If Claude Code is not found or not signed in, the command says so and stops before the Historian, having written nothing.
+- **Anyone else brings their own sign-in or key.** Sign in to your own Claude Code, or set `KEEPER_MODEL_PROVIDER=api` with a model and its key in the environment or `.env`. See `.env.example` for the names.
+- **`--night <name>` and `--round <n>`** run the item again, in a separate ledger or as a new Scribe round in a new worktree and branch, without touching an earlier run.
 - **`--dossier` skips the models.** It takes a hand-written VerifiedDossier, whose quotes still go through the quote checker.
 - **Where it must run.** The Scribe starts Tirion in Omega's macOS sandbox, which cannot start inside another sandbox, so run it from a normal terminal. It also needs a signed-in `tirion` and uses model quota.
-- **Exit codes:** 0 finished, 2 no model key, 3 Tirion's result is unknown (run again), 75 paused for a model usage limit (run again after the reset).
+- **Exit codes:** 0 finished, 2 no model (Claude Code not found or not signed in), 3 Tirion's result is unknown (run again), 75 paused for a model usage limit (run again after the reset).
 
 ## Spikes
 

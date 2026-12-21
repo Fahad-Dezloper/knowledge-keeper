@@ -12,6 +12,8 @@ export interface WorktreeRequest {
   readonly dir: string;
   readonly itemId: string;
   readonly baseCommit: string;
+  /** The item's fixed branch unless a single-item run names another. */
+  readonly branch?: string;
   readonly run?: RunCommand;
 }
 
@@ -44,8 +46,7 @@ function linkModules(repo: string, dir: string, commonDir: string): void {
   }
 }
 
-export async function ensureWorktree({ repo, dir, itemId, baseCommit, run = runCommand }: WorktreeRequest): Promise<string> {
-  const branch = branchFor(itemId);
+export async function ensureWorktree({ repo, dir, itemId, baseCommit, branch = branchFor(itemId), run = runCommand }: WorktreeRequest): Promise<string> {
   const common = await git(run, repo, "rev-parse", "--git-common-dir");
   const commonDir = isAbsolute(common) ? common : resolve(repo, common);
   if (existsSync(join(dir, ".git"))) {

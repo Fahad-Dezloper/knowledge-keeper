@@ -4,7 +4,8 @@
  * holds the Skeptic's reply to its verdict schema. Code then reads the Historian's dossier from the
  * transcript and refuses the result if the handoff did not happen.
  */
-import { createOmega, type Message, type ModelProvider } from "@future-agi/omega-core";
+import { createOmega, ProviderRegistry, type Message, type ModelProvider } from "@future-agi/omega-core";
+import { UsageLimitPause } from "../scribe/report.ts";
 import { dossierSchema, type Dossier } from "../schemas.ts";
 import { createHistorian, HISTORIAN_ID } from "./historian.ts";
 import { buildPacket, type InvestigationInput } from "./packet.ts";
@@ -13,6 +14,8 @@ import { createSkeptic, SKEPTIC_ID, skepticVerdictsSchema, type SkepticVerdicts 
 export interface CrewModels {
   readonly historian: ModelProvider;
   readonly skeptic: ModelProvider;
+  /** The providers registered in Omega's registry. Built from the two above when absent. */
+  readonly registry?: ProviderRegistry;
 }
 
 export interface Investigation {
@@ -50,9 +53,23 @@ export function dossierFromTranscript(messages: readonly Message[]): unknown {
 }
 
 export async function investigate(input: InvestigationInput, models: CrewModels, options: { readonly signal?: AbortSignal } = {}): Promise<Investigation> {
-  const providers = models.historian === models.skeptic ? [models.historian] : [models.historian, models.skeptic];
-  const app = createOmega({ providers, agents: [createHistorian(models.historian.id), createSkeptic(models.skeptic.id)] });
-  const result = await app.runJson(HISTORIAN_ID, buildPacket(input), { maxHandoffs: 1, maxRepairs: 1, ...(options.signal ? { signal: options.signal } : {}) });
+  let registry = models.registry;
+  if (registry === undefined) {
+    registry = new ProviderRegistry();
+    registry.register(models.historian);
+    if (models.skeptic !== models.historian) registry.register(models.skeptic);
+  }
+  const app = createOmega({ providers: registry, agents: [createHistorian(models.historian.id), createSkeptic(models.skeptic.id)] });
+  let result: Awaited<ReturnType<typeof app.runJson>>;
+  try {
+    result = await app.runJson(HISTORIAN_ID, buildPacket(input), { maxHandoffs: 1, maxRepairs: 1, ...(options.signal ? { signal: options.signal } : {}) });
+  } catch (error) {
+    // A plan usage limit is a pause, not a failure. Omega may wrap the provider's error, so ask the providers too.
+    if (error instanceof UsageLimitPause) throw error;
+    const pause = [models.historian, models.skeptic].map((provider) => (provider as { lastPause?: unknown }).lastPause).find((value) => value instanceof UsageLimitPause);
+    if (pause !== undefined) throw pause;
+    throw error;
+  }
   const chain = (result.run.metadata?.["handoffChain"] as readonly string[] | undefined) ?? [];
   if (result.run.agentId !== SKEPTIC_ID || chain.join(">") !== `${HISTORIAN_ID}>${SKEPTIC_ID}`) {
     throw new InvestigationError("The Historian did not hand off to the Skeptic");

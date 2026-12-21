@@ -57,6 +57,8 @@ export interface ItemDeps {
   readonly publish: boolean;
   /** A hand-written VerifiedDossier in place of the Historian and the Skeptic. Its quotes are still checked. */
   readonly fixedDossier?: VerifiedDossier;
+  /** The Scribe's round: a new round is a new Tirion session. 1 unless a single-item run asks for another. */
+  readonly round?: number;
 }
 
 export const sessionIdFor = (itemId: string, round: number): string => `keeper-${itemId}-${String(round)}`;
@@ -108,7 +110,8 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
       const verified = verifiedDossierSchema.parse(bag["verified"]);
       const worktree = await deps.prepareWorktree(selected);
       const prompt = buildScribePrompt(selected, verified);
-      const changes = await act("write", { round: 1, sessionId: sessionIdFor(itemId, 1), baseCommit: selected.baseCommit, prompt });
+      const round = deps.round ?? 1;
+      const changes = await act("write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt });
       return { changes, worktree };
     },
     check: async (bag) => {
