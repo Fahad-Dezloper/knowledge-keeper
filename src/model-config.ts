@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describeModelRoute, ProviderRegistry, type ModelProvider } from "@future-agi/omega-core";
 import { createLiveModel } from "@future-agi/omega-core/testing";
 import { createClaudeCodeProvider, type ClaudeCodeProvider, type Track } from "./crew/claude-code-provider.ts";
+import { isSpace } from "./text.ts";
 
 export const PROVIDER_VARIABLE = "KEEPER_MODEL_PROVIDER";
 export const MODEL_VARIABLE = "KEEPER_MODEL";
@@ -49,16 +50,41 @@ export type ModelConfig =
   | { readonly kind: "invalid"; readonly message: string };
 
 /** `KEY=value` lines. Blank lines, `#` comments and a leading `export ` are allowed; one pair of quotes is removed. */
+const NAME = /^[A-Za-z_]\w*$/;
+
+/** `NAME = value` or `export NAME=value`: the name and the value with its leading whitespace dropped. */
+function splitAssignment(line: string): { readonly name: string; readonly rest: string } | undefined {
+  const plain = (text: string): { readonly name: string; readonly rest: string } | undefined => {
+    const equals = text.indexOf("=");
+    if (equals === -1) return undefined;
+    const name = text.slice(0, equals).trimEnd();
+    return NAME.test(name) ? { name, rest: text.slice(equals + 1).trimStart() } : undefined;
+  };
+  if (line.startsWith("export") && isSpace(line["export".length])) {
+    const exported = plain(line.slice("export".length).trimStart());
+    if (exported !== undefined) return exported;
+  }
+  return plain(line);
+}
+
+/** An unquoted value without a trailing ` # comment`. A `#` counts only after whitespace. */
+function withoutComment(value: string): string {
+  for (let at = 1; at < value.length; at++) {
+    if (value[at] === "#" && isSpace(value[at - 1])) return value.slice(0, at).trim();
+  }
+  return value.trim();
+}
+
 export function parseDotEnv(text: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (line === "" || line.startsWith("#")) continue;
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (match === null) continue;
-    const [, name = "", rest = ""] = match;
+    const assignment = splitAssignment(line);
+    if (assignment === undefined) continue;
+    const { name, rest } = assignment;
     const quoted = /^(["'])(.*)\1$/.exec(rest);
-    values[name] = quoted === null ? rest.replace(/\s+#.*$/, "").trim() : (quoted[2] ?? "");
+    values[name] = quoted === null ? withoutComment(rest) : (quoted[2] ?? "");
   }
   return values;
 }

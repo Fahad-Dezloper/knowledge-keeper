@@ -88,4 +88,6 @@ it("makes branch-safe ids, marking internal functions", () => {
   expect(slugFor("lib/plugins/tar.js", "TarPlugin.onEntryDone")).toBe("tar-on-entry-done");
   expect(slugFor("lib/core.js", "Archiver._append")).toBe("core-internal-append");
   expect(slugFor("lib/core.js", "Archiver.append")).toBe("core-append");
+  expect(slugFor("lib/_x_.js", "A.__b__")).toBe("x-internal-b");
+  expect(slugFor("lib/abc.js", `B.${"x".repeat(47)} y`)).toBe(`abc-${"x".repeat(47)}`);
 });

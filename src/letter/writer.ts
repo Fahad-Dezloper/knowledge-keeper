@@ -5,6 +5,7 @@
  */
 import { agent, createOmega, ProviderRegistry, type ModelProvider, type TraceSink } from "@future-agi/omega-core";
 import { RESPECT_RULE } from "../crew/packet.ts";
+import { wholeFencedLines } from "../text.ts";
 import type { LetterFacts } from "./facts.ts";
 import { templateLetter } from "./template.ts";
 import { missingParts, requiredSections, SECTIONS, SUMMARY_PREFIX, verifyLetter } from "./verify.ts";
@@ -54,7 +55,7 @@ export async function draftLetter(facts: LetterFacts, provider: ModelProvider, o
   const { content } = result;
   const text = typeof content === "string" ? content : content.map((part) => ("text" in part && typeof part.text === "string" ? part.text : "")).join("");
   // Some models fence the whole reply.
-  return /^\s*```(?:markdown|md)?\s*\n([\s\S]*?)\n```\s*$/.exec(text)?.[1] ?? text;
+  return wholeFencedLines(text, ["markdown", "md"]) ?? text;
 }
 
 export interface LetterResult {

@@ -29,6 +29,22 @@ it("keeps spaces in the command and returns nothing for an unknown root", () => 
   expect(processTree(rows, 99)).toEqual([]);
 });
 
+it("skips lines that are not process rows, and stays fast on long ones", () => {
+  const odd = [
+    "  PID  PPID",
+    "   5     1     5 S    Mon Dec 21 01:41:44 2026",
+    "   x     1     5 S    Mon Dec 21 01:41:44 2026     bad-pid",
+    "   6     1     6 S    Monday Dec 21 01:41:44 2026  bad-day",
+    "   7     1     7 S    Mon Dec 21 1:41:44 2026     bad-time",
+    "   8     1     8 S    Mon Dec 21 01:41:44 26       bad-year",
+    "\t9\t1\t9\tR\tTue\tDec\t22\t23:59:59\t2026\ttabbed  cmd  ",
+  ].join("\n");
+  expect(parseProcessTable(odd)).toEqual([{ pid: 9, ppid: 1, pgid: 9, startedAt: "Tue Dec 22 23:59:59 2026", command: "tabbed  cmd" }]);
+  const start = performance.now();
+  expect(parseProcessTable(`1 1 1 S Mon Dec 21 ${" ".repeat(100_000)}x`)).toEqual([]);
+  expect(performance.now() - start).toBeLessThan(1_000);
+});
+
 it("finds token holders by the exact token only", () => {
   const text = "  11 node a.js HOME=/x KEEPER_RUN_TOKEN=abc USER=y\n  12 node KEEPER_RUN_TOKEN=abcd\n  13 node\n";
   expect(parseTokenHolders(text, "abc")).toEqual([11]);

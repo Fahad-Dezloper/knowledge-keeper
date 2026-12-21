@@ -20,6 +20,7 @@ import { delimiter, join } from "node:path";
 import type { ContentPart, Message, ModelProvider, ModelRequest, ModelResponse, ModelToolSchema, ModelUsage, ToolCall } from "@future-agi/omega-core";
 import { runCommand, type RunCommand } from "../command.ts";
 import { usageLimitFromText, type UsageLimitPause } from "../scribe/report.ts";
+import { replaceBlocks } from "../text.ts";
 
 export const CLAUDE_CODE_PROVIDER = "claude-code";
 
@@ -160,7 +161,8 @@ export function parseClaudeStreamLine(line: string): ClaudeStreamEvent | undefin
 
 // ---- Omega's tools as a text protocol ----
 
-const TOOL_CALL_RE = /<tool_call>\s*([\s\S]*?)\s*<\/tool_call>/g;
+const TOOL_CALL_OPEN = "<tool_call>";
+const TOOL_CALL_CLOSE = "</tool_call>";
 
 function toolSection(tools: readonly ModelToolSchema[]): string {
   if (tools.length === 0) return "";
@@ -177,7 +179,7 @@ function toolSection(tools: readonly ModelToolSchema[]): string {
 export function extractToolCalls(text: string, offered: readonly ModelToolSchema[]): { readonly content: string; readonly toolCalls: ToolCall[] } {
   const names = new Set(offered.map(({ name }) => name));
   const toolCalls: ToolCall[] = [];
-  const content = text.replace(TOOL_CALL_RE, (whole, body: string) => {
+  const content = replaceBlocks(text, TOOL_CALL_OPEN, TOOL_CALL_CLOSE, (whole, body) => {
     try {
       const call = record(JSON.parse(body));
       const name = str(call?.["name"]);

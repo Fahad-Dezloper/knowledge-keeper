@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { scribeReportSchema, type ScribeReport } from "../schemas.ts";
+import { firstFencedBlock } from "../text.ts";
 import type { TirionResult } from "../tirion-result.ts";
 
 /** The JSON Schema shown to Tirion in its prompt. Kept to plain keywords any model can follow. */
@@ -43,8 +44,7 @@ export function jsonObjects(text: string): string[] {
  * last first.
  */
 export function parseScribeAnswer(finalText: string): ScribeReport | undefined {
-  const fenced = /```(?:json)?\s*([\s\S]*?)\s*```/.exec(finalText);
-  const candidates = [fenced?.[1], finalText.trim(), ...jsonObjects(finalText).reverse()];
+  const candidates = [firstFencedBlock(finalText, ["json"]), finalText.trim(), ...jsonObjects(finalText).reverse()];
   for (const candidate of candidates) {
     if (candidate === undefined || candidate === "") continue;
     try {

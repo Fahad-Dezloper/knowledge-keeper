@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
+import { words } from "./text.ts";
 
 export interface ProcessRow {
   readonly pid: number;
@@ -17,17 +18,30 @@ export const RUN_TOKEN_VARIABLE = "KEEPER_RUN_TOKEN";
 /** Reads `pid ppid pgid stat lstart comm`. Zombies are left out: they have ended and cannot be killed. */
 export function parseProcessTable(text: string): ProcessRow[] {
   return text.split("\n").flatMap((line) => {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\w{3}\s+\w{3}\s+\d+\s+[\d:]{8}\s+\d{4})\s+(.+)$/.exec(line);
-    if (match === null) return [];
-    const [, pid, ppid, pgid, stat = "", startedAt = "", command = ""] = match;
-    if (stat.startsWith("Z")) return [];
+    // pid ppid pgid stat, the five words of lstart, then the command, which may hold spaces.
+    const fields = words(line, 10);
+    const command = fields[9];
+    if (command === undefined) return [];
+    const [pid, ppid, pgid, stat, day, month, date, time, year] = fields.map(({ text }) => text);
+    const shapes: readonly [string | undefined, RegExp][] = [
+      [pid, /^\d+$/],
+      [ppid, /^\d+$/],
+      [pgid, /^\d+$/],
+      [day, /^\w{3}$/],
+      [month, /^\w{3}$/],
+      [date, /^\d+$/],
+      [time, /^[\d:]{8}$/],
+      [year, /^\d{4}$/],
+    ];
+    if (!shapes.every(([text, shape]) => text !== undefined && shape.test(text))) return [];
+    if (stat === undefined || stat.startsWith("Z")) return [];
     return [
       {
         pid: Number(pid),
         ppid: Number(ppid),
         pgid: Number(pgid),
-        startedAt: startedAt.replace(/\s+/g, " "),
-        command: command.trim(),
+        startedAt: [day, month, date, time, year].join(" "),
+        command: line.slice(command.start).trim(),
       },
     ];
   });

@@ -29,6 +29,23 @@ describe("parseDotEnv", () => {
       F: "",
     });
   });
+
+  it("reads names like the shell does, and cuts a comment only after whitespace", () => {
+    expect(parseDotEnv("export=1\nexport =2\nexportX=3\n_U9 = a#b\nG= x  #c # d\n9BAD=1\nA B=1\n=nothing\nH=\t\"q\"\n")).toEqual({
+      export: "2",
+      exportX: "3",
+      _U9: "a#b",
+      G: "x",
+      H: "q",
+    });
+  });
+
+  it("stays fast on long hostile lines", () => {
+    const start = performance.now();
+    parseDotEnv(`export ${" ".repeat(100_000)}A`);
+    parseDotEnv(`A=${" ".repeat(100_000)}x`);
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
 });
 
 describe("loadModelConfig: the operator's Claude Code sign-in by default", () => {

@@ -7,6 +7,7 @@
 import { createOmega, ProviderRegistry, type Message, type ModelProvider, type TraceSink } from "@future-agi/omega-core";
 import { UsageLimitPause } from "../scribe/report.ts";
 import { dossierSchema, type Dossier } from "../schemas.ts";
+import { wholeFenceBody } from "../text.ts";
 import { createHistorian, HISTORIAN_ID } from "./historian.ts";
 import { buildPacket, type InvestigationInput } from "./packet.ts";
 import { createSkeptic, SKEPTIC_ID, skepticVerdictsSchema, type SkepticVerdicts } from "./skeptic.ts";
@@ -33,8 +34,7 @@ export class InvestigationError extends Error {
 const HANDOFF_TOOL = "omega_handoff";
 
 function parseJsonText(text: string): unknown {
-  const fenced = /^\s*```(?:json)?\s*([\s\S]*?)\s*```\s*$/.exec(text);
-  return JSON.parse(fenced?.[1] ?? text);
+  return JSON.parse(wholeFenceBody(text, ["json"]) ?? text);
 }
 
 /** The Historian's dossier: the text of the message that asked for the handoff, or the handoff's payload. */

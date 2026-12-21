@@ -1,5 +1,6 @@
 /** Settings read from the environment, with the defaults for our fork. No token is read here. */
 import { resolve } from "node:path";
+import { trimEndChar } from "./text.ts";
 
 export interface KeeperConfig {
   readonly sonar: {
@@ -53,7 +54,7 @@ function pick(env: NodeJS.ProcessEnv, name: keyof typeof DEFAULTS): string {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd: string = process.cwd()): KeeperConfig {
-  const hostUrl = pick(env, "SONAR_HOST_URL").replace(/\/+$/, "");
+  const hostUrl = trimEndChar(pick(env, "SONAR_HOST_URL"), "/");
   let url: URL;
   try {
     url = new URL(hostUrl);

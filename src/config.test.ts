@@ -22,6 +22,7 @@ it("takes the base URL, organization, project and target from the environment", 
   expect(config.sonar).toEqual({ hostUrl: "https://sonar.example.com", organization: "acme", projectKey: "acme_tool" });
   expect(config.targetDir).toBe("/elsewhere");
   expect(config.upstreamRepo).toBe("acme/tool");
+  expect(loadConfig({ SONAR_HOST_URL: "https://sonar.example.com/base///" }, "/repo").sonar.hostUrl).toBe("https://sonar.example.com/base");
 });
 
 it.each([

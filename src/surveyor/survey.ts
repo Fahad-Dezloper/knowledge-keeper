@@ -10,6 +10,7 @@ import { blameFile } from "./blame.ts";
 import { lineCoverage, matchesSource, type CoverageMap } from "./coverage.ts";
 import { listFunctions } from "./functions.ts";
 import { isBot, mergeIdentities, type Identity } from "./identity.ts";
+import { trimChar, trimEndChar } from "../text.ts";
 import type { SonarData } from "./sonar.ts";
 
 export type Availability = { readonly available: true } | { readonly available: false; readonly reason: string };
@@ -52,9 +53,9 @@ export function slugFor(file: string, functionName: string): string {
     text
       .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-  return [kebab(stem), kebab(member)].filter((part) => part !== "").join("-").slice(0, 52).replace(/-+$/, "");
+      .replace(/[^a-z0-9]+/g, "-");
+  const parts = [trimChar(kebab(stem), "-"), trimChar(kebab(member), "-")];
+  return trimEndChar(parts.filter((part) => part !== "").join("-").slice(0, 52), "-");
 }
 
 export async function survey(input: SurveyInput): Promise<SurveyResult> {

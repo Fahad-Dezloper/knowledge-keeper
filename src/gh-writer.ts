@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { runChecked, runCommand, type RunCommand } from "./command.ts";
 import { assertPullInFork, guardTargetClone } from "./target-guard.ts";
+import { beforeChar } from "./text.ts";
 
 export class WriteRefused extends Error {
   override readonly name = "WriteRefused";
@@ -167,7 +168,7 @@ export class GitHubWriter {
     const argv = ["api", "--hostname", "github.com", "--method", method, path, ...Object.entries(fields).flatMap(([key, value]) => ["-f", `${key}=${value}`])];
     assertAllowedGh(argv, this.#target);
     if (method !== "GET") await guardTargetClone(this.#targetDir, this.#target.fork, this.#run);
-    this.started.push(`gh ${method} ${path.replace(/\?.*$/, "")}`);
+    this.started.push(`gh ${method} ${beforeChar(path, "?")}`);
     const stdout = await runChecked(this.#run, "gh", argv, { env: { ...process.env, GH_PROMPT_DISABLED: "1" }, timeoutMs: 60_000 });
     return JSON.parse(stdout) as unknown;
   }
