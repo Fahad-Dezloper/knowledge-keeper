@@ -26,6 +26,8 @@ Why node-archiver (measured Dec 20, 2026 at 52d1d34): 845 of 851 lines in `lib/c
 
 Historian -> Skeptic is a real Omega handoff, not two function calls.
 
+**Models.** By default the Omega agents (Historian, Skeptic, Letter writer) and Tirion use the operator's own Claude Code sign-in: the crew runs the unmodified `claude` binary headlessly and never reads, copies, stores or logs Claude credentials. An API key the operator supplies is an alternative chosen in config. Anyone else running Knowledge Keeper brings their own sign-in or key.
+
 ## 3. Rules enforced by code, not by prompts
 1. **No source, no claim.** Each reason carries `{kind: commit|pr|issue, id, quote}`. Code checks that the quote appears word for word in that source. If not, the reason is dropped and becomes a question.
 2. **Allowed paths only.** Tirion may change `test/**` and `docs/why/**` in the target. Any other changed file rejects the attempt.
