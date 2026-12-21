@@ -156,6 +156,8 @@ export const gateSchema = z.strictObject({
 });
 
 const pullNumberSchema = z.int().positive();
+/** How many Scribe rounds the item used: 1, plus one per repair. */
+const roundsSchema = z.int().min(1).max(99);
 
 /** Rule 5: nothing counts as merged unless every check held for the commit that was merged. */
 export const verdictSchema = z.discriminatedUnion("outcome", [
@@ -171,8 +173,11 @@ export const verdictSchema = z.discriminatedUnion("outcome", [
         passingRuns: z.literal(3),
         canFail: z.literal(true),
       }),
+      ci: z.strictObject({ status: z.literal("success"), commit: commitSchema }),
+      rounds: roundsSchema.optional(),
     })
-    .refine(({ gate, headCommit }) => gate.commit === headCommit, "the gate must be for the merged commit"),
+    .refine(({ gate, headCommit }) => gate.commit === headCommit, "the gate must be for the merged commit")
+    .refine(({ ci, headCommit }) => ci.commit === headCommit, "CI must be green for the merged commit"),
   z.strictObject({
     outcome: z.literal("parked"),
     itemId: itemIdSchema,
@@ -180,6 +185,7 @@ export const verdictSchema = z.discriminatedUnion("outcome", [
     pullRequest: pullNumberSchema.optional(),
     headCommit: commitSchema.optional(),
     gate: gateSchema.optional(),
+    rounds: roundsSchema.optional(),
   }),
   z.strictObject({ outcome: z.literal("gave-up"), itemId: itemIdSchema, reason: textSchema }),
 ]);

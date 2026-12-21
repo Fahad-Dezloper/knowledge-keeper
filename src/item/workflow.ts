@@ -18,17 +18,17 @@ import {
   type JsonObject,
 } from "@future-agi/omega-core";
 import { z } from "zod";
-import { branchFor, parseResult, pullRequestSchema, type ActionDetail, type ActionName, type ActionResult } from "../actions.ts";
+import { actionId, branchFor, parseDetail, parseResult, pullRequestSchema, type ActionDetail, type ActionName, type ActionResult } from "../actions.ts";
 import type { CheckOutcome } from "../checks/run-checks.ts";
 import { applyVerdicts } from "../crew/skeptic.ts";
 import type { Source } from "../evidence/sources.ts";
 import type { Night } from "../night.ts";
-import type { SonarPort } from "../ports.ts";
+import { gateResultSchema, judgeHead, realClock, runGate, type Clock, type GateTiming } from "../gate/gatekeeper.ts";
+import type { CiPort, SonarPort } from "../ports.ts";
 import { checkQuotes } from "../quote-check.ts";
 import { runAction } from "../reconcile.ts";
 import {
   completeChangeSetSchema,
-  gateSchema,
   verdictSchema,
   verifiedDossierSchema,
   workItemSchema,
@@ -36,7 +36,7 @@ import {
   type VerifiedDossier,
   type WorkItem,
 } from "../schemas.ts";
-import { buildScribePrompt, whyNoteFor } from "../scribe/prompt.ts";
+import { buildRepairPrompt, buildScribePrompt, whyNoteFor } from "../scribe/prompt.ts";
 
 export const STEP_NAMES = ["select", "investigate", "verify", "write", "check", "publish", "gate", "merge", "record"] as const;
 export type StepName = (typeof STEP_NAMES)[number];
@@ -46,6 +46,9 @@ export interface ItemDeps {
   readonly itemId: string;
   readonly night: Pick<Night, "ledger" | "context" | "checkpoints">;
   readonly sonar: SonarPort;
+  readonly ci: CiPort;
+  /** How long the Gatekeeper waits for CI and SonarQube, and how many repair rounds it may ask for (2). */
+  readonly gate: { readonly timing: GateTiming; readonly maxRepairs?: number; readonly clock?: Clock; readonly report?: (line: string) => void };
   readonly loadItem: () => WorkItem | Promise<WorkItem>;
   /** The collected sources, for the quote checker. */
   readonly sources: (item: WorkItem) => Promise<readonly Source[]>;
@@ -133,15 +136,43 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
       return { pull: await act("open-pr", { branch, headCommit, title, body }) };
     },
     gate: async (bag) => {
-      if (bag["pull"] === null || bag["pull"] === undefined) return { gate: null };
-      const { number, headCommit } = pullRequestSchema.parse(bag["pull"]);
-      return { gate: (await deps.sonar.gate({ pullRequest: number, headCommit })).gate };
+      if (bag["pull"] === null || bag["pull"] === undefined) return { gateResult: null };
+      const pull = pullRequestSchema.parse(bag["pull"]);
+      const selected = item(bag);
+      let changes = completeChangeSetSchema.parse(bag["changes"]);
+      let checks: unknown = bag["checks"];
+      const writeIdFor = (round: number): string => actionId(itemId, "write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt: "-" });
+      const judgeDeps = { github: night.context.github, ci: deps.ci, sonar: deps.sonar, timing: deps.gate.timing, clock: deps.gate.clock ?? realClock, ...(deps.gate.report ? { report: deps.gate.report } : {}) };
+      const result = await runGate({
+        head: pull.headCommit,
+        round: deps.round ?? 1,
+        maxRepairs: deps.gate.maxRepairs ?? 2,
+        judge: (head) => judgeHead(judgeDeps, pull, head),
+        repairStarted: (round) => night.ledger.action(writeIdFor(round)) !== undefined,
+        repair: async (round, failures, head) => {
+          const worktree = await deps.prepareWorktree(selected);
+          // After a restart the failures are read again and may differ in detail. The round's first prompt stands.
+          const known = night.ledger.action(writeIdFor(round));
+          const prompt = known === undefined ? buildRepairPrompt(selected, round, failures) : parseDetail("write", known.detail).prompt;
+          deps.gate.report?.(`repair round ${String(round)}: sending ${String(failures.length)} failure lines back to the Scribe`);
+          changes = await act("write", { round, sessionId: sessionIdFor(itemId, round), baseCommit: selected.baseCommit, prompt });
+          if (changes.headCommit === head) return { state: "parked", reason: `repair round ${String(round)} changed nothing` };
+          const outcome = await deps.checks(changes, worktree);
+          checks = outcome;
+          if (!outcome.ok) return { state: "parked", reason: `checks failed after repair round ${String(round)}: ${outcome.reason}` };
+          await act("push", { branch: pull.branch, commit: changes.headCommit, previousCommit: head });
+          return { state: "pushed", head: changes.headCommit };
+        },
+      });
+      return { gateResult: result, pull: { ...pull, headCommit: result.head }, changes, checks };
     },
     merge: async (bag) => {
-      if (bag["gate"] === null || bag["gate"] === undefined) return { merged: null };
+      if (bag["gateResult"] === null || bag["gateResult"] === undefined) return { merged: null };
+      const result = gateResultSchema.parse(bag["gateResult"]);
+      if (result.state !== "passed") return { merged: null };
+      const refused = mergeRefusal(bag);
+      if (refused !== undefined) return { merged: null, mergeRefused: refused };
       const pull = pullRequestSchema.parse(bag["pull"]);
-      const gate = gateSchema.parse(bag["gate"]);
-      if (gate.status !== "OK" || gate.commit !== pull.headCommit) return { merged: null };
       return { merged: await act("merge", { number: pull.number, branch: pull.branch, headCommit: pull.headCommit }) };
     },
     record: (bag) => {
@@ -152,16 +183,43 @@ export function createItemSteps(deps: ItemDeps): Readonly<Record<StepName, (bag:
   };
 }
 
+/**
+ * Rule 5, checked once more right before the merge, on what the earlier steps saved: every rule must hold
+ * for the one commit that would be merged. Undefined when it may merge, else why not.
+ */
+export function mergeRefusal(bag: Bag): string | undefined {
+  const result = gateResultSchema.safeParse(bag["gateResult"]);
+  const pull = pullRequestSchema.safeParse(bag["pull"]);
+  const checks = checkOutcomeSchema.safeParse(bag["checks"]);
+  const changes = completeChangeSetSchema.safeParse(bag["changes"]);
+  if (!result.success || result.data.state !== "passed") return "the gate did not pass";
+  if (!pull.success || pull.data.state !== "open") return "no open pull request";
+  if (!checks.success || !checks.data.ok) return "the local checks did not pass";
+  if (!changes.success) return "no complete change set";
+  const head = pull.data.headCommit;
+  if (changes.data.headCommit !== head) return `the local checks ran on ${changes.data.headCommit}, not the head ${head}`;
+  if (result.data.head !== head) return `the gate judged ${result.data.head}, not the head ${head}`;
+  if (result.data.ci.commit !== head) return `CI was green for ${result.data.ci.commit}, not the head ${head}`;
+  if (result.data.gate.commit !== head) return `the quality gate was OK for ${result.data.gate.commit}, not the head ${head}`;
+  return undefined;
+}
+
 function verdictFor(itemId: string, bag: Bag, publish: boolean): Verdict {
   const checks = checkOutcomeSchema.parse(bag["checks"]);
-  if (!checks.ok) return verdictSchema.parse({ outcome: "parked", itemId, reason: `checks failed: ${checks.reason}` });
+  const result = bag["gateResult"] === null || bag["gateResult"] === undefined ? undefined : gateResultSchema.parse(bag["gateResult"]);
+  const pull = bag["pull"] === null || bag["pull"] === undefined ? undefined : pullRequestSchema.parse(bag["pull"]);
+  const at = pull === undefined ? {} : { pullRequest: pull.number, headCommit: pull.headCommit };
+  const rounds = result === undefined ? {} : { rounds: result.rounds };
+  if (!checks.ok) return verdictSchema.parse({ outcome: "parked", itemId, reason: `checks failed: ${checks.reason}`, ...at, ...rounds });
   if (!publish) return verdictSchema.parse({ outcome: "parked", itemId, reason: "single-item run: every check passed; not pushed or merged by design" });
-  const pull = pullRequestSchema.parse(bag["pull"]);
-  const gate = gateSchema.parse(bag["gate"]);
-  if (bag["merged"] === null) {
-    return verdictSchema.parse({ outcome: "parked", itemId, reason: `quality gate ${gate.status}`, pullRequest: pull.number, headCommit: pull.headCommit, gate });
+  if (pull === undefined || result === undefined) return verdictSchema.parse({ outcome: "parked", itemId, reason: "no pull request was opened" });
+  if (result.state === "parked") return verdictSchema.parse({ outcome: "parked", itemId, reason: result.reason, ...at, ...rounds, ...(result.gate ? { gate: result.gate } : {}) });
+  if (bag["merged"] === null || bag["merged"] === undefined) {
+    const why = typeof bag["mergeRefused"] === "string" ? bag["mergeRefused"] : "not merged";
+    return verdictSchema.parse({ outcome: "parked", itemId, reason: `merge refused: ${why}`, ...at, ...rounds, gate: result.gate });
   }
-  return verdictSchema.parse({ outcome: "merged", itemId, pullRequest: pull.number, headCommit: pull.headCommit, gate, checks: checks.checks });
+  const ci = { status: result.ci.status, commit: result.ci.commit };
+  return verdictSchema.parse({ outcome: "merged", itemId, ...at, gate: result.gate, checks: checks.checks, ci, ...rounds });
 }
 
 export interface RunItemOptions {

@@ -40,9 +40,10 @@ replaceFile(sessionPath, JSON.stringify(session));
 const helper = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], { detached: true, stdio: "ignore", env: {} });
 for (const pid of [process.pid, helper.pid]) appendJsonLine(join(world, "pids.jsonl"), pid);
 
-for (const part of [1, 2, 3]) {
-  const path = join(tests, `part-${part}.js`);
-  if (!existsSync(path)) writeFileSync(path, `// part ${part}\n`);
+// The first round writes three parts. A repair round adds one file of its own, so its commit differs.
+for (const part of round === "1" ? ["part-1", "part-2", "part-3"] : [`repair-${round}`]) {
+  const path = join(tests, `${part}.js`);
+  if (!existsSync(path)) writeFileSync(path, `// ${part}\n`);
   if (hold === "--hold") await new Promise(() => setInterval(() => undefined, 1_000));
   await new Promise((resolve) => setTimeout(resolve, 40));
 }

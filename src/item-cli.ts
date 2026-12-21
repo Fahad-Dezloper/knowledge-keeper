@@ -153,6 +153,8 @@ try {
     itemId,
     night,
     sonar: ports.sonar,
+    ci: ports.ci,
+    gate: { timing: config.gate },
     loadItem: () => item,
     sources: (selected) => (selected.id === itemId ? sources() : Promise.reject(new Error("unexpected item"))),
     models:

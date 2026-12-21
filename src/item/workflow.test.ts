@@ -79,6 +79,8 @@ function harness(options: { tirion?: Partial<TirionPort>; checks?: CheckOutcome 
     itemId: "core-append",
     night,
     sonar: { gate: refuse },
+    ci: { checks: refuse },
+    gate: { timing: { ciAppearMs: 1, ciWaitMs: 1, sonarWaitMs: 1, pollMs: 1 } },
     loadItem: () => ITEM,
     sources: () => Promise.resolve(SOURCES),
     models: { historian: "hand-written", skeptic: "hand-written" },

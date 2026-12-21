@@ -38,6 +38,9 @@ function pullRequests(world: string): PullRequest[] {
   for (const call of readCalls(world)) {
     if (call.kind === "open-pr") {
       pulls.push({ number: pulls.length + 1, branch: call.branch, headCommit: call.headCommit, state: "open" });
+    } else if (call.kind === "push") {
+      // As on GitHub: an open pull request follows its branch.
+      for (const [index, pull] of pulls.entries()) if (pull.state === "open" && pull.branch === call.branch) pulls[index] = { ...pull, headCommit: call.commit };
     } else if (call.kind === "close-pr" || call.kind === "merge") {
       const pull = pulls[call.number - 1];
       if (pull === undefined) throw new Error(`No pull request ${call.number}`);
@@ -51,8 +54,8 @@ function pullRequests(world: string): PullRequest[] {
 export interface FakeOptions {
   /** Called right before and right after each change to the world. A kill test stops here. */
   readonly pause?: (point: string) => Promise<void>;
-  /** Makes Tirion hang after its first file, so it is certainly still running when the crew is killed. */
-  readonly holdTirion?: boolean;
+  /** Makes Tirion hang after its first file in this round, so it is certainly still running when the crew is killed. */
+  readonly holdTirionRound?: number;
   /** What the scripted Historian and Skeptic answer. Each model run is recorded as a `model` effect. */
   readonly investigation?: { readonly input: InvestigationInput; readonly dossier: Dossier; readonly verdicts: SkepticVerdicts };
   /** CI for a commit. Green by default. */
@@ -63,7 +66,7 @@ export interface FakeOptions {
   readonly pullFiles?: readonly string[];
 }
 
-export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirion = false, investigation, ci, sonar, pullFiles }: FakeOptions = {}): Ports {
+export function createFakePorts(world: string, { pause = () => Promise.resolve(), holdTirionRound, investigation, ci, sonar, pullFiles }: FakeOptions = {}): Ports {
   const change = async (name: string, call: Call): Promise<void> => {
     await pause(`${name}:before`);
     addCall(world, call);
@@ -84,7 +87,8 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
         }
         return Promise.resolve(head);
       },
-      push: ({ branch, commit }) => change("push", { kind: "push", branch, commit }),
+      // A push to a branch that already has one is a repair round's push.
+      push: ({ branch, commit }) => change(readCalls(world).some((call) => call.kind === "push" && call.branch === branch) ? "repair:push" : "push", { kind: "push", branch, commit }),
     },
     github: {
       pullRequests: (branch) => Promise.resolve(pullRequests(world).filter((candidate) => candidate.branch === branch)),
@@ -97,17 +101,25 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
         await change("merge", { kind: "merge", number });
         return { mergeCommit: pull(number).mergeCommit ?? "" };
       },
-      pullFiles: (number) => {
-        if (pullFiles !== undefined) return Promise.resolve(pullFiles);
+      pullFiles: async (number) => {
+        await pause("gate:files");
+        if (pullFiles !== undefined) return pullFiles;
         const tests = join(world, "worktrees", pull(number).branch.replace(/^keeper\//, ""), "test");
-        return Promise.resolve(existsSync(tests) ? readdirSync(tests).sort().map((name) => `test/${name}`) : []);
+        return existsSync(tests) ? readdirSync(tests).sort().map((name) => `test/${name}`) : [];
       },
     },
     sonar: {
-      gate: ({ pullRequest, headCommit }) =>
-        Promise.resolve(sonar?.(pullRequest, headCommit) ?? { gate: { status: "OK", commit: headCommit }, analysedCommit: headCommit, failures: [] }),
+      gate: async ({ pullRequest, headCommit }) => {
+        await pause("sonar:poll");
+        return sonar?.(pullRequest, headCommit) ?? { gate: { status: "OK", commit: headCommit }, analysedCommit: headCommit, failures: [] };
+      },
     },
-    ci: { checks: (headCommit) => Promise.resolve(ci?.(headCommit) ?? { state: "success", runs: ["fake-ci"] }) },
+    ci: {
+      checks: async (headCommit) => {
+        await pause("ci:poll");
+        return ci?.(headCommit) ?? { state: "success", runs: ["fake-ci"] };
+      },
+    },
     investigator: {
       investigate: async () => {
         if (investigation === undefined) throw new Error("No investigation was scripted");
@@ -128,16 +140,19 @@ export function createFakePorts(world: string, { pause = () => Promise.resolve()
     },
     tirion: {
       run: async ({ itemId, round, sessionId }, env) => {
-        await pause("tirion:before");
+        const at = round === 1 ? "tirion" : "repair:tirion";
+        const holdTirion = holdTirionRound === round;
+        await pause(`${at}:before`);
         const args = [FAKE_TIRION, world, itemId, String(round), sessionId, ...(holdTirion ? ["--hold"] : [])];
         const child = spawn(process.execPath, args, { detached: true, stdio: ["ignore", "ignore", "inherit"], env: { ...env } });
         const exited = new Promise((resolve) => child.once("exit", resolve));
         if (holdTirion) {
-          while (!existsSync(join(world, "worktrees", itemId, "test", "part-1.js"))) await new Promise((resolve) => setTimeout(resolve, 10));
-          await pause("tirion:middle");
+          const first = round === 1 ? "part-1.js" : `repair-${String(round)}.js`;
+          while (!existsSync(join(world, "worktrees", itemId, "test", first))) await new Promise((resolve) => setTimeout(resolve, 10));
+          await pause(`${at}:middle`);
         }
         await exited;
-        await pause("tirion:after");
+        await pause(`${at}:after`);
       },
       inspect: ({ itemId, round, sessionId, baseCommit }) => {
         const worktree = join(world, "worktrees", itemId);

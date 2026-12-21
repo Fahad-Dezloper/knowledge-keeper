@@ -30,6 +30,10 @@ const KILLS: readonly (readonly [point: string, step: string])[] = [
   ["open-pr:after", "publish"],
   ["merge:before", "merge"],
   ["merge:after", "merge"],
+  // Inside the Gatekeeper, while it reads the pull request's files, CI and SonarQube.
+  ["gate:files", "gate"],
+  ["ci:poll", "gate"],
+  ["sonar:poll", "gate"],
   // Inside the code-run checks: between the test runs and the can-fail check.
   ["check:runs", "check"],
   ["check:can-fail", "check"],
@@ -44,8 +48,8 @@ const OBSERVED: Readonly<Record<string, string>> = {
   "merge:after": "merge",
 };
 
-function startCrew(runs: string, world: string, killPoint: string) {
-  const child = spawn(process.execPath, [CREW, runs, world, killPoint], {
+function startCrew(runs: string, world: string, killPoint: string, scenario = "green") {
+  const child = spawn(process.execPath, [CREW, runs, world, killPoint, scenario], {
     stdio: ["ignore", "inherit", "inherit"],
     env: { ...process.env, NODE_NO_WARNINGS: "1" },
   });
@@ -130,5 +134,109 @@ describe("a crew killed with SIGKILL and started again with the same command", (
       rmSync(dir, { recursive: true, force: true });
     }
     // About 4 s each normally. One run on a busy machine averaged 89 s, and the 60 s default cut it off.
+  }, 300_000);
+});
+
+/** Kills inside the Gatekeeper's repair round: CI fails on the first head, the Scribe runs round 2, and it merges. */
+const REPAIR_KILLS: readonly (readonly [point: string, step: string])[] = [
+  ["repair:tirion:before", "gate"],
+  ["repair:tirion:middle", "gate"],
+  ["repair:tirion:after", "gate"],
+  ["repair:checks", "gate"],
+  ["repair:push:before", "gate"],
+  ["repair:push:after", "gate"],
+  ["gate:end", "gate"],
+  ["merge:after", "merge"],
+];
+const REPAIR_OBSERVED: Readonly<Record<string, string>> = { "repair:tirion:after": "write", "repair:push:after": "push", "merge:after": "merge" };
+/** The repair round's checks run again only when the crew died after they had started. */
+const REPAIR_CHECKS_AGAIN = new Set(["repair:checks", "repair:push:before", "repair:push:after", "gate:end"]);
+
+async function runToKill(runs: string, world: string, point: string, scenario: string): Promise<number[]> {
+  const first = startCrew(runs, world, point, scenario);
+  while (!existsSync(join(world, "reached"))) {
+    if (first.child.exitCode !== null) throw new Error(`The crew ended before it reached ${point}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const orphans = (readJsonLines(join(world, "pids.jsonl")) as number[]).filter(isAlive);
+  first.child.kill("SIGKILL");
+  expect((await first.exited).signal).toBe("SIGKILL");
+  return orphans;
+}
+
+function scratch(): { dir: string; runs: string; world: string } {
+  const dir = mkdtempSync(join(tmpdir(), "kk-kill-"));
+  const world = join(dir, "world");
+  mkdirSync(world);
+  return { dir, runs: join(dir, "runs"), world };
+}
+
+function cleanUp(dir: string, world: string): void {
+  for (const pid of readJsonLines(join(world, "pids.jsonl")) as number[]) if (isAlive(pid)) process.kill(pid, "SIGKILL");
+  rmSync(dir, { recursive: true, force: true });
+}
+
+describe("a crew killed during the Gatekeeper's repair round", () => {
+  it.concurrent.each(REPAIR_KILLS)("at %s repeats only %s and no push, pull request, merge or Scribe round", async (point, killedStep) => {
+    const { dir, runs, world } = scratch();
+    try {
+      const orphans = await runToKill(runs, world, point, "repair");
+      expect(await startCrew(runs, world, point, "repair").exited).toEqual({ code: 0, signal: null });
+
+      expect(readCalls(world).map(({ kind }) => kind)).toEqual(["push", "open-pr", "push", "merge"]);
+      expect(readdirSync(join(world, "sessions")).sort()).toEqual(["keeper-core-append-1.json", "keeper-core-append-2.json"]);
+      const { turns } = JSON.parse(readFileSync(join(world, "sessions", "keeper-core-append-2.json"), "utf8")) as { turns: unknown[] };
+      expect(turns).toHaveLength(point === "repair:tirion:middle" ? 2 : 1);
+
+      const effects = readEffects(world);
+      expect(STEPS.map((step) => [step, countEffects(effects, step, "started")])).toEqual(STEPS.map((step) => [step, step === killedStep ? 2 : 1]));
+      expect(countEffects(effects, "checks", "started")).toBe(1);
+      expect(countEffects(effects, "repair-checks", "started")).toBe(REPAIR_CHECKS_AGAIN.has(point) ? 2 : 1);
+
+      const ledger = readLedger(join(runs, "test-night", "ledger.jsonl"));
+      const intents = ledger.flatMap((record) => (record.type === "intent" ? [record] : []));
+      const dones = ledger.flatMap((record) => (record.type === "done" ? [record] : []));
+      expect(intents.map(({ action }) => action)).toEqual(["investigate", "write", "push", "open-pr", "write", "push", "merge"]);
+      expect(dones.map(({ id }) => id)).toEqual(intents.map(({ id }) => id));
+      const observed = intents.filter(({ id }) => dones.some((done) => done.id === id && done.how === "observed"));
+      expect(observed.map(({ id }) => id)).toEqual(point in REPAIR_OBSERVED ? [intents.filter(({ action }) => action === REPAIR_OBSERVED[point]).at(-1)?.id] : []);
+      const verdicts = ledger.flatMap((record) => (record.type === "verdict" ? [record.verdict] : []));
+      expect(verdicts).toHaveLength(1);
+      expect(verdicts[0]).toMatchObject({ outcome: "merged", rounds: 2 });
+
+      expect(orphans).toHaveLength(point === "repair:tirion:middle" ? 2 : 0);
+      expect((readJsonLines(join(world, "pids.jsonl")) as number[]).filter(isAlive)).toEqual([]);
+
+      expect((await startCrew(runs, world, point, "repair").exited).code).toBe(0);
+      expect(readCalls(world)).toHaveLength(4);
+    } finally {
+      cleanUp(dir, world);
+    }
+  }, 300_000);
+});
+
+describe("the Gatekeeper parks instead of merging", () => {
+  it.concurrent.each<[scenario: string, calls: string[], sessions: number, reason: RegExp, killPoint: string]>([
+    ["ci-red", ["push", "open-pr", "push", "push"], 3, /^CI failed for [0-9a-f]{40}, after 2 repair rounds$/, "repair:push:after"],
+    ["sonar-none", ["push", "open-pr"], 1, /^SonarQube produced no analysis of pull request #1 within 0 s: check that automatic analysis is on for the project$/, "sonar:poll"],
+    ["outside", ["push", "open-pr"], 1, /^allowed paths: pull request #1 changes files outside test\/\*\* and docs\/why\/\*\*: README\.md$/, "gate:files"],
+  ])("when the scenario is %s, even after a kill, and never merges", async (scenario, calls, sessions, reason, killPoint) => {
+    const { dir, runs, world } = scratch();
+    try {
+      await runToKill(runs, world, killPoint, scenario);
+      expect(await startCrew(runs, world, killPoint, scenario).exited).toEqual({ code: 0, signal: null });
+      expect(readCalls(world).map(({ kind }) => kind)).toEqual(calls);
+      expect(readdirSync(join(world, "sessions"))).toHaveLength(sessions);
+      const ledger = readLedger(join(runs, "test-night", "ledger.jsonl"));
+      expect(ledger.filter((record) => record.type === "intent" && record.action === "merge")).toEqual([]);
+      const verdicts = ledger.flatMap((record) => (record.type === "verdict" ? [record.verdict] : []));
+      expect(verdicts).toHaveLength(1);
+      expect(verdicts[0]).toMatchObject({ outcome: "parked", pullRequest: 1, rounds: sessions });
+      expect(verdicts[0] && "reason" in verdicts[0] ? verdicts[0].reason : "").toMatch(reason);
+      expect((await startCrew(runs, world, killPoint, scenario).exited).code).toBe(0);
+      expect(readCalls(world)).toHaveLength(calls.length);
+    } finally {
+      cleanUp(dir, world);
+    }
   }, 300_000);
 });

@@ -96,8 +96,12 @@ describe("verdict", () => {
     headCommit: A,
     gate: { status: "OK", commit: A },
     checks: { allowedPaths: true, passingRuns: 3, canFail: true },
+    ci: { status: "success", commit: A },
   };
-  it("accepts a merge only with every check and a green gate for the same commit", () => {
+  it("accepts a merge only with every check, green CI and a green gate for the same commit", () => {
+    expect(accepts(verdictSchema, { ...merged, ci: { status: "success", commit: B } })).toBe(false);
+    expect(accepts(verdictSchema, { ...merged, ci: { status: "failure", commit: A } })).toBe(false);
+    expect(accepts(verdictSchema, { ...merged, ci: undefined })).toBe(false);
     expect(accepts(verdictSchema, merged)).toBe(true);
     expect(accepts(verdictSchema, { ...merged, gate: { status: "OK", commit: B } })).toBe(false);
     expect(accepts(verdictSchema, { ...merged, gate: { status: "ERROR", commit: A } })).toBe(false);
