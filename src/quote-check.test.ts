@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Source } from "./evidence/sources.ts";
-import { checkQuotes, checkReason, normaliseWhitespace } from "./quote-check.ts";
+import { checkQuotes, checkReason, normaliseWhitespace, tooShort } from "./quote-check.ts";
 import type { Dossier, Reason } from "./schemas.ts";
 
 const COMMIT_A = "a".repeat(40);
@@ -36,7 +36,7 @@ const dossier = (reasons: Reason[]): Dossier => ({
 
 describe("checkReason", () => {
   it("accepts an exact quote from the named source, whatever the whitespace", () => {
-    expect(checkReason({ kind: "commit", id: COMMIT_A, quote: "Callers await it." }, SOURCES)).toBeUndefined();
+    expect(checkReason({ kind: "commit", id: COMMIT_A, quote: "(#480)\n\nCallers await it." }, SOURCES)).toBeUndefined();
     expect(checkReason({ kind: "commit", id: COMMIT_A, quote: "  Finalize should\talways return\n a promise " }, SOURCES)).toBeUndefined();
     expect(checkReason({ kind: "pr", id: "480", quote: "The queue must drain first." }, SOURCES)).toBeUndefined();
     expect(checkReason({ kind: "issue", id: "12", quote: "append throws when closed" }, SOURCES)).toBeUndefined();
@@ -63,8 +63,35 @@ describe("checkReason", () => {
   });
 
   it("refuses a source that was not collected", () => {
-    expect(checkReason({ kind: "commit", id: "c".repeat(40), quote: "anything" }, SOURCES)).toMatch(/not among the collected sources/);
-    expect(checkReason({ kind: "pr", id: "999", quote: "anything" }, SOURCES)).toMatch(/not among the collected sources/);
+    expect(checkReason({ kind: "commit", id: "c".repeat(40), quote: "The queue must drain first." }, SOURCES)).toMatch(/not among the collected sources/);
+    expect(checkReason({ kind: "pr", id: "999", quote: "The queue must drain first." }, SOURCES)).toMatch(/not among the collected sources/);
+  });
+
+  it("refuses a quote shorter than 4 words or 20 characters, even when it is real", () => {
+    const short = /too short to prove anything/;
+    // Real text from the source, but too short to prove anything.
+    expect(checkReason({ kind: "commit", id: COMMIT_B, quote: "Fix typo" }, SOURCES)).toMatch(short);
+    expect(checkReason({ kind: "pr", id: "480", quote: "LGTM" }, SOURCES)).toMatch(short);
+    // Three words, long enough in characters.
+    expect(checkReason({ kind: "pr", id: "480", quote: "Finalize returns a" }, SOURCES)).toMatch(short);
+    expect(checkReason({ kind: "commit", id: COMMIT_A, quote: "Callers await it." }, SOURCES)).toMatch(short);
+    // Four words, under 20 characters.
+    expect(checkReason({ kind: "pr", id: "480", quote: "must drain first." }, SOURCES)).toMatch(short);
+    expect(checkReason({ kind: "pr", id: "480", quote: "queue must drain first" }, SOURCES)).toBeUndefined();
+  });
+
+  it("accepts a quote of exactly 4 words and 20 characters, counted after normalising whitespace", () => {
+    // "returns a promise" is 3 words; "Finalize returns a promise" is 4 words and 26 characters.
+    expect(tooShort("abcd efgh ijkl mnopq")).toBeUndefined();
+    expect(tooShort("abcd efgh ijkl mnop")).toMatch(/too short/);
+    expect(tooShort("abcdefgh ijklmnop qrstuvwx")).toMatch(/too short/);
+    expect(tooShort("  abcd \n efgh\tijkl   mnopq ")).toBeUndefined();
+    expect(checkReason({ kind: "pr", id: "480", quote: "Finalize returns a promise" }, SOURCES)).toBeUndefined();
+  });
+
+  it("checks the length before the source, so a short quote from an unknown source is also too short", () => {
+    expect(checkReason({ kind: "pr", id: "999", quote: "anything" }, SOURCES)).toMatch(/too short/);
+    expect(tooShort(" \n ")).toBe("the quote is blank");
   });
 });
 
@@ -73,13 +100,15 @@ describe("checkQuotes", () => {
     const verified = checkQuotes(
       dossier([
         { kind: "pr", id: "480", quote: "The queue must drain first." },
-        { kind: "commit", id: COMMIT_B, quote: "made up" },
+        { kind: "commit", id: COMMIT_B, quote: "a made up reason for this" },
+        { kind: "commit", id: COMMIT_B, quote: "Fix typo" },
       ]),
       SOURCES,
     );
     expect(verified.behaviours[0]?.reasons).toEqual([{ kind: "pr", id: "480", quote: "The queue must drain first." }]);
-    expect(verified.rejected).toEqual([{ behaviourId: "returns-promise", reason: { kind: "commit", id: COMMIT_B, quote: "made up" }, why: "the quote does not appear in commit bbbbbbbbbbbb" }]);
-    expect(verified.questions).toHaveLength(1);
+    expect(verified.rejected.map(({ why }) => why)).toEqual(["the quote does not appear in commit bbbbbbbbbbbb", expect.stringMatching(/too short/)]);
+    expect(verified.rejected[0]?.reason).toEqual({ kind: "commit", id: COMMIT_B, quote: "a made up reason for this" });
+    expect(verified.questions).toHaveLength(2);
     expect(verified.questions[0]?.text).toContain("finalize() returns a promise");
   });
 

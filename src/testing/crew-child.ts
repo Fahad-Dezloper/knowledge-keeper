@@ -54,7 +54,7 @@ async function act<N extends ActionName>(action: N, detail: ActionDetail<N>): Pr
 
 /** What earlier steps found. It travels through Omega's checkpoints, so each step checks what it uses. */
 type Bag = Readonly<Record<string, unknown>>;
-const reason = { kind: "issue", id: "7", quote: "it must throw" } as const;
+const reason = { kind: "issue", id: "7", quote: "append must throw once finalized" } as const;
 const behaviour = { id: "throws", statement: `Throws when closed (${SECRET})`, looksWrong: false, reasons: [reason] };
 
 const steps: Readonly<Record<string, (bag: Bag) => Promise<Bag> | Bag>> = {
