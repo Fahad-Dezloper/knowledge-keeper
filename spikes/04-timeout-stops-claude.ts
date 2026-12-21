@@ -15,8 +15,8 @@ import {
   processTree,
   RUN_TOKEN_VARIABLE,
   type ProcessRow,
-} from "./lib/processes.ts";
-import { createTempRepo, expandHome, pickEnv, runTirionInOmega, TIRION, TIRION_NEEDS } from "./lib/tirion-in-omega.ts";
+} from "../src/processes.ts";
+import { createTempRepo, expandHome, pickEnv, runTirionInOmega, TIRION, TIRION_NEEDS } from "./tirion-in-omega.ts";
 
 const STEPS = 10;
 const TIMEOUT_MS = 12_000;

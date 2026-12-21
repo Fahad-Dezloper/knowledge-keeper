@@ -20,7 +20,7 @@ import {
   runTirionInOmega,
   TIRION,
   TIRION_NEEDS,
-} from "./lib/tirion-in-omega.ts";
+} from "./tirion-in-omega.ts";
 
 const EXPECTED = "hello from tirion";
 const PROMPT = `Create a file named hello.txt containing exactly this text: ${EXPECTED}\nDo nothing else.`;

@@ -22,8 +22,9 @@ import {
   toolStep,
   type AgentWorkflowStreamEvent,
 } from "@future-agi/omega-core";
-import { loadCheckpoint, saveCheckpoint } from "./lib/checkpoint-store.ts";
-import { countEffects, readEffects, recordEffect, type Effect } from "./lib/effects.ts";
+import { CheckpointStore, type SavedCheckpoint } from "../src/checkpoint-store.ts";
+import { createRedactor } from "../src/redact.ts";
+import { countEffects, readEffects, recordEffect, type Effect } from "../src/testing/effects.ts";
 
 const STEPS = ["step_1", "step_2", "step_3", "step_4"] as const;
 const SELF = fileURLToPath(import.meta.url);
@@ -37,6 +38,15 @@ const workflow = defineWorkflow({
     outputStep("final", { inputFrom: "nodes.step_4.content" }),
   ],
 }).workflow;
+
+const ITEM = "spike-3";
+const store = (dir: string): CheckpointStore => new CheckpointStore(dir, createRedactor([]));
+
+function loadSaved(dir: string): SavedCheckpoint {
+  const saved = store(dir).load(ITEM, workflow.id);
+  if (saved === undefined) throw new Error("No checkpoint was saved");
+  return saved;
+}
 
 function createRunner(dir: string, hangAt?: string): AgentWorkflowRunner {
   const tools = new ToolRegistry();
@@ -60,7 +70,7 @@ function createRunner(dir: string, hangAt?: string): AgentWorkflowRunner {
   // The runner awaits onEvent, so each checkpoint is on disk before the next step starts.
   const onEvent = (event: AgentWorkflowStreamEvent): void => {
     if (event.kind !== "workflow.checkpointed" || event.checkpoint === undefined) return;
-    saveCheckpoint(dir, { workflowRunId: event.workflowRunId, checkpoint: event.checkpoint });
+    store(dir).save(ITEM, { workflowId: workflow.id, workflowRunId: event.workflowRunId, checkpoint: event.checkpoint });
   };
   return new AgentWorkflowRunner({ runtime: new OmegaRuntime({ tools }), onEvent });
 }
@@ -70,7 +80,7 @@ async function runChild(mode: string, dir: string): Promise<void> {
     await createRunner(dir, "step_3").run(workflow, { input: { item: "demo" } });
     return;
   }
-  const { checkpoint } = loadCheckpoint(dir);
+  const { checkpoint } = loadSaved(dir);
   const result = await createRunner(dir).resume(workflow, { input: checkpoint.state.input ?? null }, { checkpoint });
   if (result.status !== "succeeded") throw new Error(`Resume ended ${result.status}`);
 }
@@ -111,7 +121,7 @@ export async function crashAndResume(dir: string): Promise<CrashReport> {
   }
   first.child.kill("SIGKILL");
   const killed = await first.exited;
-  const { checkpoint } = loadCheckpoint(dir);
+  const { checkpoint } = loadSaved(dir);
   const resumed = await startChild("--resume", dir).exited;
   return {
     killed,

@@ -15,12 +15,14 @@
     "spike:1": "node spikes/01-tirion-in-omega.ts",
     "spike:2": "node spikes/02-session-resume.ts",
     "spike:3": "node spikes/03-crash-safe-workflow.ts",
-    "spike:4": "node spikes/04-timeout-stops-claude.ts"
+    "spike:4": "node spikes/04-timeout-stops-claude.ts",
+    "spike:5": "node spikes/05-stop-leftovers.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.7.0",
     "@future-agi/omega-memory": "1.7.0",
-    "@future-agi/omega-sdk": "1.7.0"
+    "@future-agi/omega-sdk": "1.7.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

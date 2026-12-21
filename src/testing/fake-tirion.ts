@@ -1,0 +1,50 @@
+/**
+ * Stands in for headless Tirion: a real process that keeps its session on disk, writes files one by
+ * one, starts a helper in its own process group without our token (as Tirion does with Claude), and
+ * refuses a session that another live process holds.
+ *
+ *   node fake-tirion.ts <world> <itemId> <round> <sessionId> [--hold]
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { replaceFile } from "../files.ts";
+import { isSameProcess, listProcesses, type ProcessIdentity } from "../processes.ts";
+import { appendJsonLine } from "./jsonl.ts";
+
+const [world, itemId, round, sessionId, hold] = process.argv.slice(2);
+if (world === undefined || itemId === undefined || round === undefined || sessionId === undefined) throw new Error("Missing arguments");
+
+const sessionPath = join(world, "sessions", `${sessionId}.json`);
+const tests = join(world, "worktrees", itemId, "test");
+mkdirSync(join(world, "sessions"), { recursive: true });
+mkdirSync(tests, { recursive: true });
+
+const session = (
+  existsSync(sessionPath)
+    ? JSON.parse(readFileSync(sessionPath, "utf8"))
+    : { id: `sess_${createHash("sha1").update(sessionId).digest("hex").slice(0, 16)}`, turns: [] }
+) as { id: string; turns: ProcessIdentity[] };
+// Pid and start time, as the real Tirion must: a pid alone may belong to another process by now.
+const running = listProcesses();
+if (session.turns.some((turn) => running.some((row) => isSameProcess(row, turn)))) {
+  console.error(`Session ${session.id} runs in another process`);
+  process.exit(1);
+}
+const self = running.find(({ pid }) => pid === process.pid);
+if (self === undefined) throw new Error("Could not read this process's own start time");
+session.turns.push({ pid: self.pid, startedAt: self.startedAt });
+replaceFile(sessionPath, JSON.stringify(session));
+
+const helper = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], { detached: true, stdio: "ignore", env: {} });
+for (const pid of [process.pid, helper.pid]) appendJsonLine(join(world, "pids.jsonl"), pid);
+
+for (const part of [1, 2, 3]) {
+  const path = join(tests, `part-${part}.js`);
+  if (!existsSync(path)) writeFileSync(path, `// part ${part}\n`);
+  if (hold === "--hold") await new Promise(() => setInterval(() => undefined, 1_000));
+  await new Promise((resolve) => setTimeout(resolve, 40));
+}
+replaceFile(join(world, "worktrees", itemId, `result-${round}.json`), JSON.stringify({ sessionId, tirionSessionId: session.id }));
+helper.kill("SIGKILL");

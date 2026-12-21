@@ -19,5 +19,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["spikes/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "spikes/**/*.ts", "*.config.ts"]
 }

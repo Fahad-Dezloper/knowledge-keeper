@@ -15,6 +15,7 @@ Measured on Dec 21, 2026 (IST) on one Mac. These results hold for these versions
 | 2. Does `--session-id <our id> --resume-existing` accept our id and continue after a kill? | **Yes.** Our id is an alias; Tirion still reports its own `sess_` id |
 | 3. Does an Omega workflow resume after SIGKILL without repeating finished steps? | **Yes** |
 | 4. When Omega times out or cancels a Tirion call, do its Claude processes stop too? | **Yes**, within half a second, because Tirion stops them itself |
+| 5. If only the crew dies, can a restart stop the leftover Tirion and continue the session? | **Yes**, with the process registry |
 
 ## What this changes for the crew
 
@@ -134,8 +135,61 @@ No file appeared after the reported end. An earlier run of the first two cases g
 - **The process registry is still needed**, for the case in spike 2 where only the crew dies. It also checks after every timeout, so the crew does not depend on Tirion cleaning up.
 - A marker variable set by us is visible on `tirion` only. Claude processes and shell commands did not show it. So the registry must also record the process tree while Tirion runs.
 
+## Spike 5: stopping what a dead crew left behind
+
+`npm run spike:5` repeats the bad case of spike 2 with the process registry in place: a real Tirion is writing files when only the crew process gets SIGKILL.
+
+| Check | Result |
+|---|---|
+| Alive after the crew was killed | `tirion` and `caffeinate` |
+| Stopped by a new registry that only had the file on disk | 4 processes in 319 ms, children first |
+| Alive after that | None |
+| Step files | 2 when stopped, still 2 five seconds later |
+| Same session id again, straight away | Accepted. It finished all 8 files |
+
+This was run once. Two of the four processes had started after the crew died. They were found through Tirion, which was still alive and carries our marker.
+
+**Known gap.** A process is missed if it starts, loses its parent before the next recording (every 250 ms), and does not show our marker. macOS hides the environment of its own programs, such as `sleep` and `sh`, and Claude processes do not show the marker either.
+
+## The record keeper's kill test
+
+`src/kill-and-restart.test.ts` runs the nine steps of SPEC section 4 as a real Omega workflow, with fakes for git, GitHub, SonarQube and Tirion. It kills the crew with SIGKILL at 27 points, starts it again with the same command, then runs it a third time:
+- every step, while it runs and after its work but before its checkpoint;
+- each outside action, after its `intent` and again after the action but before its `done`;
+- Tirion in the middle of its work.
+
+Each case checks that push, PR and merge happened exactly once, that Tirion used one session, that only the killed step ran again, and that no planted secret reached `runs/`.
+
+**Final result:** 27 of 27, three runs in a row, about 20 s each. The whole suite has 160 tests and passes after a clean `npm ci`.
+
+**Do the tests notice a broken rule?** Each rule below was broken in a scratch copy, one at a time:
+
+| Rule broken | Tests that failed |
+|---|---|
+| Push does not look at the remote first | 1 of 27 kill cases |
+| PR lookup ignored | 3 of 27 |
+| Saved results not reused | 12 of 27 |
+| Checkpoints not saved | 27 of 27 |
+| Leftover processes not stopped on restart | 1 of 27 (`tirion:middle`), on a rerun |
+| Start time ignored when matching a pid | 3 of 13 registry and lock tests |
+| Half-written ledger line not closed | 2 of 14 ledger tests |
+
+**Failures I could not explain.** During one stretch of about 40 minutes, every kill case was much slower: they averaged 89 s, against about 4 s otherwise. In that stretch:
+- the "leftovers not stopped" break failed 16 of 27 cases, twice;
+- the unchanged code failed 5 of 27 cases, in a run that took 350 s.
+
+Their error messages were not saved. I reproduced neither result afterwards, even with two copies of the kill test running at once (27 of 27 each). The break then failed only the one case it should.
+
+Two things could break under such a slowdown, so both were changed without proof that they were the cause:
+- **Timeout:** each kill case may now take 300 s instead of vitest's 60 s.
+- **Fake Tirion:** it decided "session in use" by pid alone, so a reused pid would refuse wrongly. It now matches pid and start time, as the real crew does.
+
+If failures come back on a busy machine, save the messages first.
+
 ## Not tested
 
+- The Linux versions of the process search, beyond sample data.
+- The record keeper against a power cut. The tests kill processes. Files are flushed, but folders are not.
 - A sign-in that expires during the night. Keychain writes are blocked, so a refreshed sign-in might not be saved.
 - Tirion running the target's tests, real time and cost per item, and any other machine.
 

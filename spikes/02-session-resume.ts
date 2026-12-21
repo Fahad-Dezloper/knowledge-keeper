@@ -12,11 +12,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readJsonLines } from "./lib/jsonl.ts";
-import { isAlive, listProcesses, processTree, type ProcessRow } from "./lib/processes.ts";
-import { keeperSessionId } from "./lib/session-id.ts";
-import { createTempRepo, expandHome, pickEnv, runTirionInOmega, TIRION, TIRION_NEEDS } from "./lib/tirion-in-omega.ts";
-import type { TirionResultRead } from "./lib/tirion-result.ts";
+import { readJsonLines } from "../src/testing/jsonl.ts";
+import { isAlive, listProcesses, processTree, type ProcessRow } from "../src/processes.ts";
+import { keeperSessionId } from "../src/session-id.ts";
+import { createTempRepo, expandHome, pickEnv, runTirionInOmega, TIRION, TIRION_NEEDS } from "./tirion-in-omega.ts";
+import type { TirionResultRead } from "../src/tirion-result.ts";
 
 const SELF = fileURLToPath(import.meta.url);
 const STEPS = 6;

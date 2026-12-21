@@ -8,7 +8,7 @@ import {
   SubagentSupervisor,
   type SubagentSessionRecord,
 } from "@future-agi/omega-core";
-import { readTirionResult, type TirionResultRead } from "./tirion-result.ts";
+import { readTirionResult, type TirionResultRead } from "../src/tirion-result.ts";
 
 export const RESULT_FILE = "tirion-result.json";
 export const TIRION = join(homedir(), ".local/bin/tirion");
