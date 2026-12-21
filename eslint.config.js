@@ -1,7 +1,7 @@
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["node_modules/", "coverage/", "runs/", ".spike-output/"] },
+  { ignores: ["node_modules/", "coverage/", "runs/", ".spike-output/", ".work/"] },
   ...tseslint.configs.strictTypeChecked,
   {
     languageOptions: {

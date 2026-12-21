@@ -30,6 +30,8 @@ export const workItemSchema = z.strictObject({
     lineCoverage: shareSchema.optional(),
     complexity: z.int().nonnegative().optional(),
     openIssues: z.int().nonnegative().optional(),
+    /** SonarQube measures complexity per file only, so it is kept apart from the function's own count. */
+    fileComplexity: z.int().nonnegative().optional(),
   }),
 });
 

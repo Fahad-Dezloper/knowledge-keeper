@@ -4,7 +4,7 @@
 
 Overnight, a small crew of agents finds important code with one main author, locks in how it behaves with tests, and recovers why it works that way from the project's history. Every reason must point to evidence. When there is none, the crew writes a question for the author instead of guessing.
 
-**Status:** the crew is not built yet. This repository holds the spikes that tested the riskiest assumptions, and the record keeper that makes a restart safe. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
+**Status:** the crew is not built yet. This repository holds the spikes that tested the riskiest assumptions, the record keeper that makes a restart safe, and the Surveyor and source checks that choose the work. The design is in [docs/SPEC.md](docs/SPEC.md) and the spike results are in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Setup
 
@@ -30,6 +30,22 @@ The tests start and kill real processes and read their start times with `ps`, so
 | `night.lock.<n>` | Who is running. The highest number counts |
 
 `src/kill-and-restart.test.ts` kills a small crew at 27 points across all nine steps and checks that nothing outside happens twice. It uses fakes for git, GitHub, SonarQube and Tirion.
+
+## Choosing the work and checking sources
+
+The target is a clone of our fork in `.work/target/node-archiver`, which git ignores:
+
+```sh
+git clone https://github.com/Fahad-Dezloper/node-archiver.git .work/target/node-archiver
+(cd .work/target/node-archiver && npm ci)
+```
+
+| Command | Does |
+|---|---|
+| `npm run survey -- --top 30` | Ranks the target's functions by main author's share, complexity, coverage from its own tests, and SonarQube issues when SonarQube has data. Writes `.work/survey/<commit>.json` |
+| `npm run evidence -- <item>` | Collects the commits behind one surveyed function and the upstream pull requests they name, into `.work/cache/`. Uses `gh`, read only |
+
+`src/quote-check.ts` keeps a reason only if its exact quote, ignoring whitespace, is in the commit, pull request or issue it names. Every other reason becomes a question for the author. Settings and their defaults are in `.env.example`, and no token is needed.
 
 ## Spikes
 
