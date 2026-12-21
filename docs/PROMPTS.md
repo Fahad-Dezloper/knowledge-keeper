@@ -86,9 +86,25 @@ Make focused local commits. Do not push.
 
 ## Prompt 5: the gate
 ```text
-Read docs/SPEC.md sections 3, 4 and 6. Build the Gatekeeper: push the fixed branch name, open a PR inside our fork only, wait for CI, then poll the SonarQube quality gate for that PR and check it belongs to the current head commit. Send failures back to Tirion at most twice, then park the PR. Merge only when every rule in section 3 holds.
+Read docs/SPEC.md sections 3, 4 and 6, docs/FINDINGS.md, and docs/PROMPTS.md (Prompt 5). This is Knowledge Keeper task 5: the gate.
 
-Refuse to run if the target's remote is archiverjs/node-archiver rather than our fork. Use a fixed branch and PR lookup so a restart never opens a second PR. Treat "no gate result yet" as waiting, never as a pass.
+Build the Gatekeeper and wire it into the existing item workflow as the publish, gate and merge steps, using the existing ledger, reconcile and runAction so a kill and restart never repeats a push, PR or merge.
+
+Rules:
+- Target repo is our fork Fahad-Dezloper/node-archiver (default branch master). Refuse to run, in code and with a test, if any remote of the target clone or the PR's base repo is archiverjs/node-archiver or anything other than the configured fork. Never push to, open issues or PRs on, or comment on any other repository.
+- Push the fixed branch keeper/<itemId> (normal push, never force). Open the PR inside the fork only, base master, with the gh CLI or GitHub API. Before opening, look up open, closed and merged PRs for that branch so a restart never opens a second PR.
+- Writes to GitHub go through a small, separate, allow-listed wrapper (like src/gh.ts, which stays read-only): only push of keeper/* branches to the fork, create PR in the fork, read PR/check status, and merge a PR in the fork. Everything else is refused in code, with tests.
+- CI: GitHub Actions is enabled on the fork and the fork has its own upstream workflow (.github/workflows/nodejs.yml). Wait for the PR's checks for the exact head commit. No checks after a reasonable time is recorded as such, not treated as a pass.
+- SonarQube Cloud, EU, https://sonarcloud.io, organization fahad-dezloper, project Fahad-Dezloper_node-archiver. No token: the project is public. On the free plan the PR is analysed by SonarQube's automatic analysis (no CI scanner and no token needed). Poll GET api/qualitygates/project_status?projectKey=Fahad-Dezloper_node-archiver&pullRequest=<n> and confirm the analysis belongs to the PR's current head commit (for example with api/project_pull_requests/list or api/ce/activity for that PR). "No result yet" or NONE means waiting, never a pass. If no analysis appears within a configurable time (default 30 minutes), park the PR with the reason "SonarQube produced no analysis", which tells the user to check that automatic analysis is on for the project. Record what you actually observe in docs/FINDINGS.md.
+- On a failed gate or failed CI, send the failures back to Tirion (the existing Scribe, same item, next round) at most twice, then park the PR with the reason.
+- Merge only when every rule in SPEC section 3 holds: allowed paths, tests x3, can-fail check, CI green and SonarQube gate OK for the exact head commit. Merge with a merge commit via the API, and check afterwards that it merged at the expected head.
+- No changes to repository settings, branch protection, secrets or SonarQube settings.
+
+Done when: tests, typecheck and lint pass; the kill test covers publish, gate and merge with fakes and passes three times in a row; and on the real fork, one real PR made by the crew merges by itself after a real OK gate, and one deliberately bad PR (a change outside test/** and docs/why/**, or a failing test) is blocked and parked, never merged. Close the bad PR afterwards without merging and delete its branch in the fork. Use the live Historian and Skeptic through the default claude-code model provider (the user's own Claude Code sign-in) for the real PR; fall back to the --dossier path from task 4 only if that provider is unavailable, and say so. If SonarQube never produces an analysis for the fork, stop after building and testing with fakes, and say exactly that in FINDINGS and in your summary.
+
+First, a small fix from task 4's live run: the Skeptic kept a reason whose quote was a pull request title that only says what changed, not why. Tell the Skeptic (and test with scripted models) that a quote must explain why the behaviour is the way it is; a quote that only names the change is rejected and becomes a question.
+
+Respect rule: never name the target's main author. Numbers are measured or left out. Make focused local commits in knowledge-keeper. Do not push knowledge-keeper.
 ```
 **Done when:** one PR merges by itself, and one deliberately bad PR is blocked.
 
