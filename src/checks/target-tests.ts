@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, sy
 import { basename, join, resolve } from "node:path";
 import { runChecked, type RunCommand } from "../command.ts";
 import type { ScribeTest } from "../schemas.ts";
+import { confinePath } from "../safe-path.ts";
 import { isAllowedPath } from "./allowed-paths.ts";
 
 export interface TargetTestDeps {
@@ -106,8 +107,17 @@ export async function canFail(dir: string, tests: readonly ScribeTest[], deps: T
       results.push(result(false, `the break must change the source, not ${target}`));
       continue;
     }
-    if (!existsSync(join(dir, target)) || !existsSync(join(dir, test.file))) {
-      results.push(result(false, `${existsSync(join(dir, target)) ? test.file : target} does not exist`));
+    let source: string;
+    try {
+      // Both paths come from the model's report: they must stay inside the worktree, symlinks included.
+      source = confinePath(dir, target);
+      confinePath(dir, test.file);
+    } catch (error) {
+      results.push(result(false, error instanceof Error ? error.message : String(error)));
+      continue;
+    }
+    if (!existsSync(source) || !existsSync(join(dir, test.file))) {
+      results.push(result(false, `${existsSync(source) ? test.file : target} does not exist`));
       continue;
     }
     const unchanged = await mocha(dir, test.file, deps);
@@ -115,14 +125,14 @@ export async function canFail(dir: string, tests: readonly ScribeTest[], deps: T
       results.push(result(false, typeof unchanged === "string" ? unchanged : `no passing test named "${test.name}" in ${test.file}`));
       continue;
     }
-    const broken = applyBreak(readFileSync(join(dir, target), "utf8"), test.breakWith);
+    const broken = applyBreak(readFileSync(source, "utf8"), test.breakWith);
     if (typeof broken !== "string") {
       results.push(result(false, broken.refused));
       continue;
     }
     const scratch = scratchCopy(dir, deps.scratchRoot);
     try {
-      writeFileSync(join(scratch, target), broken);
+      writeFileSync(confinePath(scratch, target), broken);
       const report = await mocha(scratch, test.file, deps);
       if (typeof report === "string") results.push(result(false, report));
       else results.push(named(report, "failures", test.name) ? result(true) : result(false, `"${test.name}" still passed with the behaviour broken`));

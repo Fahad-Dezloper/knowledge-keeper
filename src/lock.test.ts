@@ -26,6 +26,11 @@ describe("lock", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("refuses a lock name with a path in it", () => {
+    expect(() => acquireLock(dir, "../night.lock", () => [SELF])).toThrow(/Not a plain name/);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
   it("stops a second copy until the first releases", () => {
     const lock = take();
     expect(lock.reclaimedFrom).toBeUndefined();

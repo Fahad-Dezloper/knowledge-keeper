@@ -13,6 +13,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { confineRunsDir } from "../safe-path.ts";
 import { writeFlushed } from "../files.ts";
 import { findTokenHolders, isSameProcess, listProcesses, processTree, type ProcessIdentity, type ProcessRow } from "../processes.ts";
 import { itemIdSchema } from "../schemas.ts";
@@ -131,11 +132,13 @@ export function killCrew(runsDir: string, night: string): { readonly owner: Lock
 }
 
 if (process.argv[1] !== undefined && import.meta.filename === process.argv[1]) {
-  const [runsDir, night, flag] = process.argv.slice(2);
-  if (runsDir === undefined || night === undefined) {
-    console.error("Usage: node src/night/kill-crew.ts <runsDir> <night> [--record-chaos]");
+  const [runsArg, nightArg, flag] = process.argv.slice(2);
+  const night = itemIdSchema.safeParse(nightArg).data;
+  if (runsArg === undefined || night === undefined) {
+    console.error("Usage: node src/night/kill-crew.ts <runsDir> <night> [--record-chaos]. The night is a lower-case slug.");
     process.exit(1);
   }
+  const runsDir = confineRunsDir(runsArg);
   const { owner, killed, interrupted } = killCrew(runsDir, night);
   const at = new Date().toISOString();
   const pid = owner?.pid ?? 0;

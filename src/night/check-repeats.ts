@@ -9,6 +9,8 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { confineRunsDir } from "../safe-path.ts";
+import { itemIdSchema } from "../schemas.ts";
 
 export interface RepeatInput {
   readonly ledger: string;
@@ -68,16 +70,19 @@ export function findRepeats({ ledger, calls, trace, log }: RepeatInput): string[
 }
 
 if (process.argv[1] !== undefined && import.meta.filename === process.argv[1]) {
-  const [runsDir, night, worldArg] = process.argv.slice(2);
-  if (runsDir === undefined || night === undefined) {
-    console.error("Usage: node src/night/check-repeats.ts <runsDir> <night> [world]");
+  const [runsArg, nightArg, worldArg] = process.argv.slice(2);
+  const night = itemIdSchema.safeParse(nightArg).data;
+  if (runsArg === undefined || night === undefined) {
+    console.error("Usage: node src/night/check-repeats.ts <runsDir> <night> [world]. The night is a lower-case slug.");
     process.exit(1);
   }
+  const runsDir = confineRunsDir(runsArg);
+  const world = confineRunsDir(worldArg ?? join(runsDir, "fake-world"));
   const read = (path: string): string => (existsSync(path) ? readFileSync(path, "utf8") : "");
   const nightDir = join(runsDir, night);
   const problems = findRepeats({
     ledger: read(join(nightDir, "ledger.jsonl")),
-    calls: read(join(worldArg ?? join(runsDir, "fake-world"), "calls.jsonl")),
+    calls: read(join(world, "calls.jsonl")),
     trace: read(join(nightDir, "trace.jsonl")),
     log: read(join(nightDir, "night.log")),
   });

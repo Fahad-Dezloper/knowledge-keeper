@@ -12,7 +12,8 @@
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { confineRunsDir } from "./safe-path.ts";
 import { parseArgs } from "node:util";
 import { runChecked, runCommand } from "./command.ts";
 import { loadConfig } from "./config.ts";
@@ -61,7 +62,12 @@ const maxItems = values["max-items"] === undefined ? undefined : Number(values["
 if (maxItems !== undefined && (!Number.isInteger(maxItems) || maxItems < 1)) fail("--max-items must be a whole number of at least 1");
 
 const root = process.cwd();
-const runsDir = resolve(process.env["KEEPER_RUNS_DIR"] ?? join(root, "runs"));
+let runsDir = join(root, "runs");
+try {
+  runsDir = confineRunsDir(process.env["KEEPER_RUNS_DIR"] ?? runsDir, root);
+} catch (error) {
+  fail(`KEEPER_RUNS_DIR: ${error instanceof Error ? error.message : String(error)}`);
+}
 const fake = process.env["KEEPER_FAKES"] === "1";
 if (fake && !fakeModeAllowed(process.env, runsDir)) fail("KEEPER_FAKES=1 needs KEEPER_RUNS_DIR under the temp directory");
 const nightDir = join(runsDir, name);

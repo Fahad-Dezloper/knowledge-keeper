@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -137,6 +137,28 @@ describe("canFail", () => {
       [false, "lib/missing.js does not exist"],
       [false, `no passing test named "a test that does not exist" in ${TEST.file}`],
     ]);
+  });
+
+  it("refuses a break or a test whose path leads out of the worktree through a symlink", async () => {
+    const { dir } = scribed();
+    const outside = mkdtempSync(join(tmpdir(), "kk-outside-"));
+    fixtures.push(outside);
+    writeFileSync(join(outside, "victim.js"), SOURCE);
+    symlinkSync(join(outside, "victim.js"), join(dir, "lib", "evil.js"));
+    symlinkSync(outside, join(dir, "test", "out"));
+    const results = await canFail(
+      dir,
+      [
+        { ...TEST, breakWith: { ...TEST.breakWith, file: "lib/evil.js" } },
+        { ...TEST, file: "test/out/victim.js" },
+      ],
+      deps(fakeRun().run),
+    );
+    expect(results.map(({ failed, reason }) => [failed, reason])).toEqual([
+      [false, "lib/evil.js leads outside " + realpathSync(dir) + " through a symlink"],
+      [false, "test/out/victim.js leads outside " + realpathSync(dir) + " through a symlink"],
+    ]);
+    expect(readFileSync(join(outside, "victim.js"), "utf8")).toBe(SOURCE);
   });
 
   it("applies a break only where its text appears exactly once", () => {

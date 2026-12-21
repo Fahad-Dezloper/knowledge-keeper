@@ -11,10 +11,11 @@ import { runChecked, runCommand } from "./command.ts";
 import { loadConfig } from "./config.ts";
 import { collectEvidence } from "./evidence/collect.ts";
 import { GhReader } from "./gh.ts";
+import { itemIdSchema } from "./schemas.ts";
 import type { SurveyResult } from "./surveyor/survey.ts";
 
-const itemId = process.argv[2];
-if (itemId === undefined) throw new Error("Usage: npm run evidence -- <item id>");
+const itemId = itemIdSchema.safeParse(process.argv[2]).data;
+if (itemId === undefined) throw new Error("Usage: npm run evidence -- <item id>, a lower-case slug");
 const config = loadConfig();
 const commit = (await runChecked(runCommand, "git", ["rev-parse", "HEAD"], { cwd: config.targetDir })).trim();
 const result = JSON.parse(readFileSync(join(config.workDir, "survey", `${commit}.json`), "utf8")) as SurveyResult;

@@ -15,7 +15,7 @@
  * route), 3 Tirion's result unknown, 75 paused for a usage limit.
  */
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { runChecked, runCommand } from "./command.ts";
 import { loadConfig } from "./config.ts";
@@ -27,6 +27,7 @@ import { loadModelConfig } from "./model-config.ts";
 import { openNight } from "./night.ts";
 import { UnknownResultError } from "./reconcile.ts";
 import { verifiedDossierSchema, type VerifiedDossier, type WorkItem } from "./schemas.ts";
+import { confineDossier } from "./safe-path.ts";
 import { UsageLimitPause } from "./scribe/report.ts";
 import type { SurveyResult } from "./surveyor/survey.ts";
 
@@ -74,7 +75,15 @@ const location: { readonly startLine: number; readonly endLine: number } = where
 
 let fixedDossier: VerifiedDossier | undefined;
 if (values.dossier !== undefined) {
-  fixedDossier = verifiedDossierSchema.parse(JSON.parse(readFileSync(resolve(values.dossier), "utf8")));
+  // A hand-written dossier lives in fixtures/ or .work/, and is JSON. Nothing else is read.
+  let dossierPath: string;
+  try {
+    dossierPath = confineDossier(values.dossier, root, config.workDir);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+  fixedDossier = verifiedDossierSchema.parse(JSON.parse(readFileSync(dossierPath, "utf8")));
   if (fixedDossier.itemId !== itemId) throw new Error(`The dossier is for ${fixedDossier.itemId}, not ${itemId}`);
 }
 

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { writeFlushed } from "./files.ts";
 import { isSameProcess, listProcesses, type ProcessRow } from "./processes.ts";
+import { plainName } from "./safe-path.ts";
 
 const entrySchema = z.discriminatedUnion("state", [
   z.strictObject({ state: z.literal("held"), pid: z.int().positive(), startedAt: z.string().min(1) }),
@@ -32,6 +33,7 @@ export type ListProcesses = () => readonly ProcessRow[];
  * process table cannot be read, this throws and the lock stays with its owner.
  */
 export function acquireLock(dir: string, name: string, list: ListProcesses = listProcesses): Lock {
+  plainName(name);
   mkdirSync(dir, { recursive: true });
   for (;;) {
     const highest = highestNumber(dir, name);
