@@ -10,10 +10,41 @@ import type { TirionResult } from "../tirion-result.ts";
 /** The JSON Schema shown to Tirion in its prompt. Kept to plain keywords any model can follow. */
 export const SCRIBE_REPORT_JSON_SCHEMA = z.toJSONSchema(scribeReportSchema, { unrepresentable: "any" });
 
-/** The report in a final answer, with or without a Markdown fence around it, or undefined. */
+/** Every balanced top-level `{...}` in `text`, in order. Braces inside JSON strings are skipped. */
+export function jsonObjects(text: string): string[] {
+  const found: string[] = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"' && depth > 0) inString = true;
+    else if (char === "{") {
+      if (depth === 0) start = index;
+      depth += 1;
+    } else if (char === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0) found.push(text.slice(start, index + 1));
+    }
+  }
+  return found;
+}
+
+/**
+ * The report in a final answer, with or without a Markdown fence around it, or undefined. Tirion's final
+ * text can hold the answer more than once (seen in a real run), so each complete JSON object is tried, the
+ * last first.
+ */
 export function parseScribeAnswer(finalText: string): ScribeReport | undefined {
   const fenced = /```(?:json)?\s*([\s\S]*?)\s*```/.exec(finalText);
-  const candidates = [fenced?.[1], finalText.trim(), finalText.slice(finalText.indexOf("{"), finalText.lastIndexOf("}") + 1)];
+  const candidates = [fenced?.[1], finalText.trim(), ...jsonObjects(finalText).reverse()];
   for (const candidate of candidates) {
     if (candidate === undefined || candidate === "") continue;
     try {

@@ -37,6 +37,12 @@ describe("parseScribeAnswer", () => {
     expect(parseScribeAnswer(`Here it is: ${JSON.stringify(REPORT)} Thanks.`)).toEqual(REPORT);
   });
 
+  it("reads a report that the final text holds twice, as a real Tirion run returned it, and skips braces inside strings", () => {
+    expect(parseScribeAnswer(`${JSON.stringify(REPORT)}\n\n${JSON.stringify(REPORT)}`)).toEqual(REPORT);
+    const braces = { ...REPORT, tests: [{ ...REPORT.tests[0], breakWith: { file: "lib/core.js", find: "if (x) {", replace: "} else {" } }] };
+    expect(parseScribeAnswer(`Note: {draft}\n${JSON.stringify(braces)}`)).toEqual(braces);
+  });
+
   it("gives nothing for prose, partial JSON or a report that breaks the schema", () => {
     expect(parseScribeAnswer("All done, tests pass.")).toBeUndefined();
     expect(parseScribeAnswer(JSON.stringify(REPORT).slice(0, 50))).toBeUndefined();
