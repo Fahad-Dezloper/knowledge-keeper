@@ -434,7 +434,7 @@ What ran for real:
 
 What GitHub showed:
 
-- The repository is a fork of `archiverjs/node-archiver`. It is public, `allow_merge_commit` is true, `master` is not protected, and Actions permissions are `enabled: true, allowed_actions: all`.
+- The repository is a fork of `archiverjs/node-archiver`. It is public, `allow_merge_commit` is true, `master` was not protected then (since task 8 it is, by the `keeper-gate` ruleset), and Actions permissions are `enabled: true, allowed_actions: all`.
 - `actions/workflows` lists **0 workflows**, and `actions/runs` has a `total_count` of 0, even though `.github/workflows/nodejs.yml` is in the tree. GitHub keeps a fork's workflows off until the owner turns them on in the fork's Actions tab. This is the likely cause, but it was not confirmed.
 - For the head commit: 0 check runs, and a combined status of `pending` with 0 statuses.
 - Turning the workflows on is a repository setting, which this task must not change.
@@ -445,7 +445,7 @@ What SonarQube showed, polled without a token from 09:43 to 10:06, while the PR 
 - `api/qualitygates/project_status?…&pullRequest=1` → "Component 'Fahad-Dezloper_node-archiver' of pull request '1' not found".
 - `api/project_branches/list` lists `master` with no `analysisDate`. The project-level gate is `NONE`. As far as the public API shows, the project has never been analysed, not even `master`.
 - `api/ce/activity` answers "Authentication is required" without a token. That is why the Gatekeeper takes the analysed commit from `project_pull_requests/list` (`commit.sha`). That field's shape could not be checked against a real answer, because the list was always empty.
-- What to do: check in SonarQube Cloud that automatic analysis is on for `Fahad-Dezloper_node-archiver`. The Gatekeeper parks with "SonarQube produced no analysis … check that automatic analysis is on for the project" when nothing appears within `SONAR_WAIT_MS`, which is 30 min by default. In this run, the CI wait (10 min) ran out first.
+- At the time, the advice was to turn on automatic analysis. Task 8 replaced that: automatic analysis is now off, and the fork's `sonarcloud` GitHub Actions job runs the analysis for every push to a pull request. When nothing appears within `SONAR_WAIT_MS` (30 min by default), the Gatekeeper still parks with "SonarQube produced no analysis …". In this run, the CI wait (10 min) ran out first.
 
 With fakes:
 
@@ -496,7 +496,7 @@ What broke, or was surprising:
 
 Both letter flaws are fixed in task 7 (below): the letter now counts only the time the night was running, and a question that cites no item and step from the ledger is removed.
 
-Operator note: in the fork's SonarQube project, check that automatic analysis runs for pull requests and for new pushes to them. Until it does, every item will wait in the gate until `SONAR_WAIT_MS` (30 min) runs out and then park.
+Automatic analysis analysed only the first head of a pull request. Task 8 replaced it with a CI scan, which analyses every head (see below).
 
 ### Not tested by task 6
 
@@ -530,7 +530,7 @@ Read without a token from `api/issues/search?componentKeys=Fahad-Dezloper_knowle
 | 2. Allowed paths only | `src/checks/allowed-paths.ts` (`checkAllowedPaths`) on the worktree's changed files; `src/gate/gatekeeper.ts` again on the files GitHub shows for the PR; `src/checks/target-tests.ts` refuses a break or test path that leaves the worktree | `src/checks/checks.test.ts`; `src/kill-and-restart.test.ts` (the run that must park on a file outside the allowed paths); `src/gate/gatekeeper.test.ts` |
 | 3. Tests describe today's behaviour, 3 runs | `src/checks/target-tests.ts` (`stableRuns`, `REQUIRED_RUNS = 3`, source unchanged, no stray files) | `src/checks/checks.test.ts` ("stableRuns") |
 | 4. Tests must be able to fail | `src/checks/target-tests.ts` (`canFail`): one break per test, in a scratch copy, the break text must appear exactly once and outside `test/` and `docs/` | `src/checks/checks.test.ts` ("canFail") |
-| 5. No green gate, no merge | `src/gate/gatekeeper.ts`: CI and the SonarQube gate for the exact head commit, "no analysis" never a pass; `src/item/workflow.ts` (`mergeRefusal`): every rule once more for the commit being merged | `src/gate/gatekeeper.test.ts` ("mergeRefusal: rule 5 once more"), `src/gate/sonar-gate.test.ts`, `src/kill-and-restart.test.ts` (parks) |
+| 5. No green gate, no merge | GitHub: the fork's `keeper-gate` ruleset on `master` (PR required, required checks `build (18.x)` and `build (20.x)`, no bypass). Code, because SonarCloud posts no GitHub status: `src/gate/gatekeeper.ts` waits for CI, including the required checks `build (18.x)`, `build (20.x)` and `sonarcloud` (`REQUIRED_CHECKS`), and for the SonarQube gate OK, all for the exact head commit. "No analysis" is never a pass. `src/gate/adopt.ts` adopts a moved head only when it is a merge of the base branch that leaves the tests and the why-note as checked. `src/item/workflow.ts` (`mergeRefusal`) checks every rule once more for the commit being merged, and the merge names that head | `src/gate/gatekeeper.test.ts` ("mergeRefusal: rule 5 once more"), `src/gate/sonar-gate.test.ts`, `src/gate/adopt.test.ts`, `src/gate/github-ports.test.ts` (required checks), `src/item/workflow.test.ts` (adoption), `src/kill-and-restart.test.ts` (parks); on the real fork, PR #1 parked on a SonarQube ERROR that GitHub's ruleset let through (task 8) |
 | 6. No grading its own homework | The Omega agents have no tools (`src/crew/historian.ts`: only the handoff; `src/crew/skeptic.ts`, `src/letter/writer.ts`: none). `src/scribe/real-tirion.ts` (`scribeEnv`): Tirion starts only with `HOME`, `USER`, `PATH` and the run token, so it holds no GitHub or SonarQube token. `src/gh.ts` is read-only; `src/gh-writer.ts` allows push, open PR, read and merge in the fork only, never issues, comments, settings or branch protection. SonarQube is read with GET and no token | `src/crew/investigate.test.ts` ("rule 6"), `src/scribe/scribe.test.ts` ("scribeEnv"), `src/gh.test.ts`, `src/gh-writer.test.ts` |
 | 7. Suspicious behaviour is not locked in silently | `looksWrong` on every behaviour (`src/schemas.ts`) becomes a "Looks wrong" fact (`src/letter/facts.ts`) and a line in the template; `src/letter/verify.ts` (`missingParts`) refuses a model letter that leaves such an item out, so the template is used | `src/letter/letter.test.ts` (facts, and "falls back to the template when the model's letter leaves out behaviour that looks wrong") |
 | 8. Source text is data | `src/crew/packet.ts`: commit and PR text only inside sealed `<untrusted-…>` blocks in the user message, never in the system prompt; the letter's facts go in as one data message; the quote checker is code | `src/crew/investigate.test.ts` ("passes source text as data only", "is not moved by a source that tells it to accept every reason"), `src/quote-check.test.ts`, `src/letter/letter.test.ts` ("the Omega letter writer") |
@@ -538,7 +538,7 @@ Read without a token from `api/issues/search?componentKeys=Fahad-Dezloper_knowle
 
 Not enforced by code, written down here:
 
-- **Rule 5, branch protection.** The fork's `master` is not protected (task 5). Turning protection on is a repository setting the crew must not change. Code enforces rule 5 in `mergeRefusal` before every merge, but GitHub itself would accept a merge by hand.
+- **Rule 5, the SonarQube half on GitHub.** Since task 8, the operator's `keeper-gate` ruleset protects the fork's `master`: a PR is required, the two build checks are required, nothing can bypass it, and deletion and non-fast-forward pushes are blocked. It requires 0 approvals, and SonarCloud posts no GitHub status, so GitHub would accept a merge by hand with the quality gate at ERROR. PR #1 showed `mergeStateStatus` `CLEAN` while its gate was ERROR. Only the Gatekeeper's code holds that half of the rule. The `sonarcloud` job's success means only that the scan ran.
 - **Rule 9's leftovers**, from spikes 1 and 7: Tirion's own shell sandbox cannot start inside Omega's; reads outside Omega's protected paths are allowed; `~/Library/Keychains` is readable for the sign-in; what Tirion sends over its allowed connection to the model's host is not checked.
 - **Rule 7's judgement.** Whether a behaviour looks wrong is the Historian's call. Code only makes sure a flagged behaviour reaches the letter.
 
@@ -557,9 +557,50 @@ Not enforced by code, written down here:
 - Kill test, three times in a row: `src/kill-and-restart.test.ts` passed 46/46 each time, and `scripts/pull-the-plug.sh` passed each time. Each pull-the-plug run killed 4 processes with SIGKILL while `fake-1` was in `write`, resumed with "RESUME skipped finished steps select, investigate, verify for fake-1", and `check-repeats` found nothing run twice. One run took 12 s.
 - Fresh clone, following only the README: `git clone` into a temp folder, then `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run test:coverage` all passed: 581 passed and 1 skipped. The skipped test (`src/item/fixture.test.ts`) needs the cached sources under `.work/`, which git ignores. The first try failed one test, which assumed the repository is not under the temp folder. That test was fixed.
 
+## SonarQube in CI and the first real gate decision (task 8)
+
+Measured on Dec 21, 2026 (UTC), Node 22.20.0. All writes went to `Fahad-Dezloper/node-archiver`. No repository setting, ruleset or secret was changed.
+
+### Part A: the operator's one-time setup, PR #2
+
+- The operator turned SonarQube Cloud's automatic analysis off for `Fahad-Dezloper_node-archiver` and added the repository secret `SONAR_TOKEN`.
+- [PR #2](https://github.com/Fahad-Dezloper/node-archiver/pull/2) "CI: SonarQube Cloud scan" added `.github/workflows/sonarcloud.yml` (job `sonarcloud`, Node 20.x, `npm ci --ignore-scripts`, coverage with c8 12.0.0, `sonarsource/sonarqube-scan-action` pinned to v9.0.0 `df8fcbf`) and `sonar-project.properties`. `nodejs.yml`, `package.json` and the lockfile are unchanged.
+- First head `2decf66`: all three checks passed, but the SonarQube gate was **ERROR**. The new workflow itself had 2 S6505 vulnerabilities: `npm ci` and `npx` could run install scripts.
+- Second head `a01d9e5`: `build (18.x)`, `build (20.x)` and `sonarcloud` all succeeded. `api/project_pull_requests/list` listed PR 2 with `commit.sha` `a01d9e5`, `analysisDate` 13:16:49 and `qualityGateStatus` **OK**. Coverage was 79.2% over 1,381 lines.
+- The operator merged it at 13:21:55, as merge commit `f32a849`. The `keeper-gate` ruleset did not block it: `mergeStateStatus` was `CLEAN`.
+
+### Step 1: PR #1 on the new master
+
+- `keeper/core-append` (head `37da7cf`, the commit the local checks passed) was brought up to date with a merge of `origin/master` (`f32a849`). The new head is `f75fc0bc45bcc88ec60ceec84e6afad6832a9acb`, with parents `37da7cf` and `f32a849`, pushed as a fast-forward. It differs from `37da7cf` only in `.github/workflows/sonarcloud.yml` and `sonar-project.properties`. GitHub lists PR #1's files as `docs/why/core-append.md` and `test/keeper-core-append.js`.
+- Before this, the Gatekeeper judged only the head it had pushed, so it would have waited 10 minutes and then parked with "still shows head …". Product change, commits `032fc07` and `919858d`:
+  - `src/gate/adopt.ts`: the gate adopts a moved head only if its first parents lead back to the checked commit through merges of commits already in `master` (at most 10), and nothing under `test/` or `docs/why/` changed. It reads this with two new allow-listed GETs: `commits/<sha>` and `compare/<sha or master>...<sha>`. An adopted head gets no repair rounds. `mergeRefusal` accepts it only for that exact checked commit and head.
+  - `REQUIRED_CHECKS` (default `build (18.x)`, `build (20.x)`, `sonarcloud`): green so far is not green until each of these has run.
+  - `npm run item -- <id> --publish --retry-gate`: the night's gate-only retry, run once from the parked run's last bag. Fixed on the way: the night passed its retry bag to `assembleItem`, which dropped it, so a night's gate retry would have redone the steps through ledger reuse and never recorded its verdict.
+- `npm run item -- core-append --publish --night rehearsal-1` resumed the night's checkpoint and skipped select through publish. Its gate output:
+  - 13:29:23 "pull request #1 moved from 37da7cf3066e to f75fc0bc45bc, a merge of the base branch that leaves the item's files as checked"
+  - 13:29:34 2 files, all under `test/` or `docs/why/`
+  - 13:30:16 CI success (`build (20.x)`, `build (18.x)`, `sonarcloud`)
+  - 13:30:17 SonarQube **ERROR**. The gate step took 77 s.
+- SonarCloud listed PR 1 with `commit.sha` `f75fc0bc…`, which equals the head, `analysisDate` 13:29:27 and `qualityGateStatus` `ERROR`. It reported 0 bugs, 0 vulnerabilities and 0 code smells. The only failed condition was `new_coverage` 0.0 against a limit of 80.
+- Ledger line (`runs/rehearsal-1/ledger.jsonl`): `{"type":"verdict","at":"2026-12-21T13:30:17.263Z","verdict":{"outcome":"parked","itemId":"core-append","reason":"quality gate ERROR for f75fc0bc45bcc88ec60ceec84e6afad6832a9acb, after 0 repair rounds","pullRequest":1,"headCommit":"f75fc0bc45bcc88ec60ceec84e6afad6832a9acb","gate":{"status":"ERROR","commit":"f75fc0bc45bcc88ec60ceec84e6afad6832a9acb"},"rounds":1}}`. There was no merge action, and the run made no GitHub writes.
+- **Nothing merged.** PR #1 is open. GitHub showed `mergeStateStatus` `CLEAN`, `mergeable` `MERGEABLE`: the ruleset would have let it through, and only the Gatekeeper's code stopped it.
+- **Why the gate failed:** the setup in part A has no `sonar.tests`. So SonarQube counts `test/keeper-core-append.js` as code to cover, and c8 does not cover test files. Any PR that only adds tests gets 0% new coverage. This is a setup flaw, not a flaw in the tests.
+- The target's tests (mocha JSON reporter): 40 passing, 0 failing on `master` `f32a849` before. At PR #1's head `f75fc0b` there are 51 passing and 0 failing (11 new). `master` did not move, so the "after" count is the same 40/40.
+- **Not done, needs the operator:** a commit that adds `sonar.sources=.`, `sonar.exclusions=test/**` and `sonar.tests=test` to `sonar-project.properties` is ready on local branch `keeper/sonar-tests` (`1f879ae`) in `.work/target/node-archiver`. The session's reviewer held pushing it and opening a PR, because the task did not ask for a new config PR. After it is merged into `master`:
+  1. Merge `master` into `keeper/core-append` again.
+  2. Run `npm run item -- core-append --publish --night rehearsal-1 --retry-gate`. It adopts the second merge, measured from `37da7cf`.
+
+### Step 2: the bad-PR demo
+
+Not run. The session's reviewer held `npm run bad-pr-demo` because it opens a deliberately bad pull request on the fork, so the reviewer left the decision to the operator. The demo is still tested only with fakes. Run it with `npm run bad-pr-demo`. The Gatekeeper should park it on "allowed paths: … README.md", and closing it afterwards is the operator's job.
+
+### Checks
+
+- `npm run typecheck` and `npm run lint` pass. `npm test`: 50 files, 609 tests, all passing, run outside the sandbox (`/bin/ps`).
+
 ## Not tested
 
-- The Gatekeeper's merge, its repair round and the bad-PR demo (`npm run bad-pr-demo`) against the real fork. Everything past "no CI checks" is tested with fakes only, because the fork ran no workflows and SonarQube produced no analysis.
+- A real merge by the Gatekeeper, a real repair round and the bad-PR demo against the real fork (task 8: PR #1 parked on a quality gate ERROR caused by setup, and the demo was not run). These are tested with fakes only.
 
 - The Historian and the Skeptic on more than one item, or with a second live run to compare.
 - A real plan usage limit, for Tirion or for the `claude` provider. The pause is tested with made-up messages and a fake `claude` only.

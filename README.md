@@ -37,7 +37,7 @@ You need:
 2. **Tirion**, installed at `~/.local/bin/tirion` and signed in.
 3. **Claude Code**, signed in with your own plan (`claude`, then sign in). Or bring an API key you supply: set `KEEPER_MODEL_PROVIDER=api`, a model and its key in `.env` (see `.env.example`). The crew never reads, copies or stores Claude credentials. It only starts the `claude` binary.
 4. **gh**, signed in (`gh auth login`). The crew uses it to read PRs and, with `--publish`, to push, open a PR and merge in your fork only.
-5. **A fork you own** of the target, with GitHub Actions turned on in its Actions tab and SonarQube Cloud automatic analysis on for it.
+5. **A fork you own** of the target, with GitHub Actions turned on in its Actions tab, and a SonarQube Cloud scan that runs in CI for every pull request push: automatic analysis analyses only a PR's first head. The fork here has a `sonarcloud` job with a `SONAR_TOKEN` secret. Its `sonar-project.properties` should set `sonar.tests=test`, or a PR that only adds tests fails the coverage condition.
 
 ```sh
 git clone https://github.com/Fahad-Dezloper/knowledge-keeper.git
@@ -90,9 +90,9 @@ Everything about one night is in `runs/<night>/`:
 
 ## Honest limitations
 
-- **No real PR has merged yet.** In the rehearsal, CI passed on the fork, but SonarQube analysed only an older head of the PR, so the gate never passed. The crew waits and parks rather than merging without a gate. Merge, repair rounds and the bad-PR demo are tested with fakes only. See [FINDINGS](docs/FINDINGS.md).
+- **No real PR has merged yet.** In task 8, the SonarQube scan ran in CI and analysed PR #1's exact head, and all three checks passed. The quality gate was ERROR (new coverage 0%, because test files were counted as code), so the Gatekeeper parked it. Merge, repair rounds and the bad-PR demo are tested with fakes only. See [FINDINGS](docs/FINDINGS.md).
 - **Time per item is not measured yet**, because no item has finished the gate. The steps before the gate took about 2.8 minutes in the rehearsal.
-- **A PR that only adds tests has little new source code**, so SonarQube's coverage condition may not apply to it. There the gate judges the quality of the test code, and the crew's own checks (allowed paths, tests x3, can-fail) carry the rest.
+- **A PR that only adds tests has no new source code**, once `sonar.tests` marks `test/` as tests. Then SonarQube's coverage condition has nothing to measure, the gate judges the quality of the test code, and the crew's own checks (allowed paths, tests x3, can-fail) carry the rest. Without `sonar.tests`, the coverage condition fails such a PR.
 - **Tirion's own shell sandbox does not start inside Omega's.** Tirion runs with Omega's limits only. It also needs read access to `~/Library/Keychains` for the Claude sign-in. Omega's egress allow-list limits the network to the model's host, as spike 7 measured.
 - **macOS only.** The sandbox, `caffeinate` and the process search were run on macOS. Linux is covered by sample data only.
 - **Cost is not measured** on the Claude Code route, so the letter leaves it out.
