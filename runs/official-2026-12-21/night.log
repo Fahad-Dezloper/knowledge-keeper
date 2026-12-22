@@ -1,0 +1,1528 @@
+2026-12-21T15:29:23.698Z INFO night - caffeinate -i active (pid 19753)
+2026-12-21T15:29:23.704Z INFO night - real mode; 58 ranked items in the survey of 52d1d349dfa2; models (claude-code) Historian claude-opus-5-5, Skeptic claude-sonnet-5-5
+2026-12-21T15:29:23.747Z START - - night started at 2026-12-21T15:29:23.747Z; deadline 2026-12-21T21:29:23.743Z (6 h)
+2026-12-21T15:29:23.993Z MEASURE - - before at 52d1d349dfa2: 40 passing, 0 failing, 0 pending
+2026-12-21T15:29:23.999Z ITEM - core-append start (first): Archiver.append in lib/core.js, score 4.5
+2026-12-21T15:29:24.060Z STEP select core-append start
+2026-12-21T15:29:24.063Z STEP select core-append done in 0.0 s
+2026-12-21T15:29:24.108Z STEP investigate core-append start
+2026-12-21T15:29:52.617Z STEP investigate core-append done in 28.5 s
+2026-12-21T15:29:52.661Z STEP verify core-append start
+2026-12-21T15:29:52.665Z STEP verify core-append done in 0.0 s
+2026-12-21T15:29:52.713Z STEP write core-append start
+2026-12-21T15:31:49.601Z STEP write core-append done in 116.9 s
+2026-12-21T15:31:49.650Z STEP check core-append start
+2026-12-21T15:31:49.654Z STEP check core-append done in 0.0 s
+2026-12-21T15:31:49.702Z STEP publish core-append start
+2026-12-21T15:31:49.707Z STEP publish core-append done in 0.0 s
+2026-12-21T15:31:49.753Z STEP gate core-append start
+2026-12-21T15:31:49.757Z STEP gate core-append done in 0.0 s
+2026-12-21T15:31:49.806Z STEP merge core-append start
+2026-12-21T15:31:49.810Z STEP merge core-append done in 0.0 s
+2026-12-21T15:31:49.869Z STEP record core-append start
+2026-12-21T15:31:49.878Z STEP record core-append done in 0.0 s
+2026-12-21T15:31:49.998Z ITEM - core-append end: parked (checks failed: allowed paths: changed files outside test/ and docs/why/: .github/workflows/sonarcloud.yml, sonar-project.properties) after 146.0 s
+2026-12-21T15:31:50.005Z ITEM - core-symlink start (first): Archiver.symlink in lib/core.js, score 4.263
+2026-12-21T15:31:50.060Z STEP select core-symlink start
+2026-12-21T15:31:50.064Z STEP select core-symlink done in 0.0 s
+2026-12-21T15:31:50.109Z STEP investigate core-symlink start
+2026-12-21T15:32:14.297Z STEP investigate core-symlink done in 24.2 s
+2026-12-21T15:32:14.341Z STEP verify core-symlink start
+2026-12-21T15:32:14.346Z STEP verify core-symlink done in 0.0 s
+2026-12-21T15:32:14.390Z STEP write core-symlink start
+2026-12-21T15:33:23.829Z HEARTBEAT write core-symlink alive; 4m00s into the night; in write for 1m09s
+2026-12-21T15:34:18.969Z STEP write core-symlink done in 124.6 s
+2026-12-21T15:34:19.018Z STEP check core-symlink start
+2026-12-21T15:34:21.407Z STEP check core-symlink done in 2.4 s
+2026-12-21T15:34:21.460Z STEP publish core-symlink start
+2026-12-21T15:34:30.656Z STEP publish core-symlink done in 9.2 s
+2026-12-21T15:34:30.713Z STEP gate core-symlink start
+2026-12-21T15:34:47.783Z INFO gate core-symlink pull request #5 at f58b1e636520: 2 files, all under test/ or docs/why/
+2026-12-21T15:34:53.461Z INFO gate core-symlink CI for f58b1e636520: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T15:34:54.242Z INFO gate core-symlink SonarQube for f58b1e636520: waiting: SonarQube lists no analysis of pull request 5
+2026-12-21T15:36:03.296Z INFO gate core-symlink CI for f58b1e636520: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T15:36:04.129Z INFO gate core-symlink SonarQube for f58b1e636520: OK
+2026-12-21T15:36:04.133Z STEP gate core-symlink done in 93.4 s
+2026-12-21T15:36:04.193Z STEP merge core-symlink start
+2026-12-21T15:36:18.339Z STEP merge core-symlink done in 14.2 s
+2026-12-21T15:36:18.405Z STEP record core-symlink start
+2026-12-21T15:36:18.413Z STEP record core-symlink done in 0.0 s
+2026-12-21T15:36:18.544Z ITEM - core-symlink end: merged after 268.5 s
+2026-12-21T15:36:18.551Z ITEM - core-finalize start (first): Archiver.finalize in lib/core.js, score 3.138
+2026-12-21T15:36:18.614Z STEP select core-finalize start
+2026-12-21T15:36:18.618Z STEP select core-finalize done in 0.0 s
+2026-12-21T15:36:18.663Z STEP investigate core-finalize start
+2026-12-21T15:36:41.641Z STEP investigate core-finalize done in 23.0 s
+2026-12-21T15:36:41.686Z STEP verify core-finalize start
+2026-12-21T15:36:41.691Z STEP verify core-finalize done in 0.0 s
+2026-12-21T15:36:41.736Z STEP write core-finalize start
+2026-12-21T15:37:23.832Z HEARTBEAT write core-finalize alive; 8m00s into the night; in write for 0m42s
+2026-12-21T15:38:26.780Z STEP write core-finalize done in 105.0 s
+2026-12-21T15:38:26.828Z STEP check core-finalize start
+2026-12-21T15:38:28.983Z STEP check core-finalize done in 2.2 s
+2026-12-21T15:38:29.038Z STEP publish core-finalize start
+2026-12-21T15:38:35.090Z STEP publish core-finalize done in 6.1 s
+2026-12-21T15:38:35.150Z STEP gate core-finalize start
+2026-12-21T15:38:52.352Z INFO gate core-finalize pull request #6 at 1e797bf548fa: 2 files, all under test/ or docs/why/
+2026-12-21T15:38:58.046Z INFO gate core-finalize CI for 1e797bf548fa: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T15:38:58.422Z INFO gate core-finalize SonarQube for 1e797bf548fa: waiting: SonarQube lists no analysis of pull request 6
+2026-12-21T15:40:10.480Z INFO gate core-finalize CI for 1e797bf548fa: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T15:40:11.272Z INFO gate core-finalize SonarQube for 1e797bf548fa: OK
+2026-12-21T15:40:11.277Z STEP gate core-finalize done in 96.1 s
+2026-12-21T15:40:11.336Z STEP merge core-finalize start
+2026-12-21T15:40:26.615Z STEP merge core-finalize done in 15.3 s
+2026-12-21T15:40:26.673Z STEP record core-finalize start
+2026-12-21T15:40:26.681Z STEP record core-finalize done in 0.0 s
+2026-12-21T15:40:26.814Z ITEM - core-finalize end: merged after 248.3 s
+2026-12-21T15:40:26.823Z ITEM - core-internal-normalize-entry-data start (first): Archiver._normalizeEntryData in lib/core.js, score 3.019
+2026-12-21T15:40:26.886Z STEP select core-internal-normalize-entry-data start
+2026-12-21T15:40:26.890Z STEP select core-internal-normalize-entry-data done in 0.0 s
+2026-12-21T15:40:26.936Z STEP investigate core-internal-normalize-entry-data start
+2026-12-21T15:41:23.833Z HEARTBEAT investigate core-internal-normalize-entry-data alive; 12m00s into the night; in investigate for 0m57s
+2026-12-21T15:45:10.788Z STEP investigate core-internal-normalize-entry-data done in 283.9 s
+2026-12-21T15:45:10.833Z STEP verify core-internal-normalize-entry-data start
+2026-12-21T15:45:10.836Z STEP verify core-internal-normalize-entry-data done in 0.0 s
+2026-12-21T15:45:10.883Z STEP write core-internal-normalize-entry-data start
+2026-12-21T15:45:23.911Z HEARTBEAT write core-internal-normalize-entry-data alive; 16m00s into the night; in write for 0m13s
+2026-12-21T15:47:52.111Z STEP write core-internal-normalize-entry-data done in 161.2 s
+2026-12-21T15:47:52.160Z STEP check core-internal-normalize-entry-data start
+2026-12-21T15:47:55.519Z STEP check core-internal-normalize-entry-data done in 3.4 s
+2026-12-21T15:47:55.571Z STEP publish core-internal-normalize-entry-data start
+2026-12-21T15:48:04.379Z STEP publish core-internal-normalize-entry-data done in 8.8 s
+2026-12-21T15:48:04.444Z STEP gate core-internal-normalize-entry-data start
+2026-12-21T15:48:21.420Z INFO gate core-internal-normalize-entry-data pull request #7 at c91aecb79eb2: 2 files, all under test/ or docs/why/
+2026-12-21T15:48:27.091Z INFO gate core-internal-normalize-entry-data CI for c91aecb79eb2: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T15:48:27.450Z INFO gate core-internal-normalize-entry-data SonarQube for c91aecb79eb2: waiting: SonarQube lists no analysis of pull request 7
+2026-12-21T15:49:03.122Z INFO gate core-internal-normalize-entry-data CI for c91aecb79eb2: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T15:49:03.872Z INFO gate core-internal-normalize-entry-data SonarQube for c91aecb79eb2: OK
+2026-12-21T15:49:03.878Z STEP gate core-internal-normalize-entry-data done in 59.4 s
+2026-12-21T15:49:03.944Z STEP merge core-internal-normalize-entry-data start
+2026-12-21T15:49:17.807Z STEP merge core-internal-normalize-entry-data done in 13.9 s
+2026-12-21T15:49:17.878Z STEP record core-internal-normalize-entry-data start
+2026-12-21T15:49:17.887Z STEP record core-internal-normalize-entry-data done in 0.0 s
+2026-12-21T15:49:18.036Z ITEM - core-internal-normalize-entry-data end: merged after 531.2 s
+2026-12-21T15:49:18.043Z ITEM - core-internal-update-queue-task-with-stats start (first): Archiver._updateQueueTaskWithStats in lib/core.js, score 2.789
+2026-12-21T15:49:18.107Z STEP select core-internal-update-queue-task-with-stats start
+2026-12-21T15:49:18.110Z STEP select core-internal-update-queue-task-with-stats done in 0.0 s
+2026-12-21T15:49:18.156Z STEP investigate core-internal-update-queue-task-with-stats start
+2026-12-21T15:49:23.915Z HEARTBEAT investigate core-internal-update-queue-task-with-stats alive; 20m00s into the night; in investigate for 0m06s
+2026-12-21T15:50:35.042Z STEP investigate core-internal-update-queue-task-with-stats done in 76.9 s
+2026-12-21T15:50:35.086Z STEP verify core-internal-update-queue-task-with-stats start
+2026-12-21T15:50:35.090Z STEP verify core-internal-update-queue-task-with-stats done in 0.0 s
+2026-12-21T15:50:35.136Z STEP write core-internal-update-queue-task-with-stats start
+2026-12-21T15:53:23.987Z HEARTBEAT write core-internal-update-queue-task-with-stats alive; 24m00s into the night; in write for 2m49s
+2026-12-21T15:53:41.303Z STEP write core-internal-update-queue-task-with-stats done in 186.2 s
+2026-12-21T15:53:41.349Z STEP check core-internal-update-queue-task-with-stats start
+2026-12-21T15:53:45.506Z STEP check core-internal-update-queue-task-with-stats done in 4.2 s
+2026-12-21T15:53:45.563Z STEP publish core-internal-update-queue-task-with-stats start
+2026-12-21T15:53:54.695Z STEP publish core-internal-update-queue-task-with-stats done in 9.1 s
+2026-12-21T15:53:54.749Z STEP gate core-internal-update-queue-task-with-stats start
+2026-12-21T15:54:11.970Z INFO gate core-internal-update-queue-task-with-stats pull request #8 at cba3723b7609: 2 files, all under test/ or docs/why/
+2026-12-21T15:54:17.639Z INFO gate core-internal-update-queue-task-with-stats CI for cba3723b7609: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T15:54:17.963Z INFO gate core-internal-update-queue-task-with-stats SonarQube for cba3723b7609: waiting: SonarQube lists no analysis of pull request 8
+2026-12-21T15:54:53.610Z INFO gate core-internal-update-queue-task-with-stats CI for cba3723b7609: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T15:54:54.561Z INFO gate core-internal-update-queue-task-with-stats SonarQube for cba3723b7609: OK
+2026-12-21T15:54:54.566Z STEP gate core-internal-update-queue-task-with-stats done in 59.8 s
+2026-12-21T15:54:54.628Z STEP merge core-internal-update-queue-task-with-stats start
+2026-12-21T15:55:08.237Z STEP merge core-internal-update-queue-task-with-stats done in 13.6 s
+2026-12-21T15:55:08.301Z STEP record core-internal-update-queue-task-with-stats start
+2026-12-21T15:55:08.309Z STEP record core-internal-update-queue-task-with-stats done in 0.0 s
+2026-12-21T15:55:08.446Z ITEM - core-internal-update-queue-task-with-stats end: merged after 350.4 s
+2026-12-21T15:55:08.454Z ITEM - core-file start (first): Archiver.file in lib/core.js, score 2.5
+2026-12-21T15:55:08.514Z STEP select core-file start
+2026-12-21T15:55:08.517Z STEP select core-file done in 0.0 s
+2026-12-21T15:55:08.565Z STEP investigate core-file start
+2026-12-21T15:55:29.256Z STEP investigate core-file done in 20.7 s
+2026-12-21T15:55:29.303Z STEP verify core-file start
+2026-12-21T15:55:29.307Z STEP verify core-file done in 0.0 s
+2026-12-21T15:55:29.351Z STEP write core-file start
+2026-12-21T15:56:55.104Z STEP write core-file done in 85.8 s
+2026-12-21T15:56:55.148Z STEP check core-file start
+2026-12-21T15:56:56.778Z STEP check core-file done in 1.6 s
+2026-12-21T15:56:56.828Z STEP publish core-file start
+2026-12-21T15:57:05.566Z STEP publish core-file done in 8.7 s
+2026-12-21T15:57:05.625Z STEP gate core-file start
+2026-12-21T15:57:22.810Z INFO gate core-file pull request #9 at e2bcd506a6f5: 2 files, all under test/ or docs/why/
+2026-12-21T15:57:23.991Z HEARTBEAT gate core-file alive; 28m00s into the night; in gate for 0m18s
+2026-12-21T15:57:28.577Z INFO gate core-file CI for e2bcd506a6f5: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T15:57:28.979Z INFO gate core-file SonarQube for e2bcd506a6f5: waiting: SonarQube lists no analysis of pull request 9
+2026-12-21T15:58:04.653Z INFO gate core-file CI for e2bcd506a6f5: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T15:58:05.569Z INFO gate core-file SonarQube for e2bcd506a6f5: OK
+2026-12-21T15:58:05.574Z STEP gate core-file done in 60.0 s
+2026-12-21T15:58:05.636Z STEP merge core-file start
+2026-12-21T15:58:19.876Z STEP merge core-file done in 14.2 s
+2026-12-21T15:58:19.943Z STEP record core-file start
+2026-12-21T15:58:19.953Z STEP record core-file done in 0.0 s
+2026-12-21T15:58:20.082Z ITEM - core-file end: merged after 191.6 s
+2026-12-21T15:58:20.090Z ITEM - core-directory start (first): Archiver.directory in lib/core.js, score 2.25
+2026-12-21T15:58:20.150Z STEP select core-directory start
+2026-12-21T15:58:20.154Z STEP select core-directory done in 0.0 s
+2026-12-21T15:58:20.201Z STEP investigate core-directory start
+2026-12-21T15:59:13.646Z STEP investigate core-directory done in 53.4 s
+2026-12-21T15:59:13.699Z STEP verify core-directory start
+2026-12-21T15:59:13.702Z STEP verify core-directory done in 0.0 s
+2026-12-21T15:59:13.746Z STEP write core-directory start
+2026-12-21T16:01:23.996Z HEARTBEAT write core-directory alive; 32m00s into the night; in write for 2m10s
+2026-12-21T16:03:03.503Z STEP write core-directory done in 229.8 s
+2026-12-21T16:03:03.548Z STEP check core-directory start
+2026-12-21T16:03:24.482Z STEP check core-directory done in 20.9 s
+2026-12-21T16:03:24.538Z STEP publish core-directory start
+2026-12-21T16:03:33.771Z STEP publish core-directory done in 9.2 s
+2026-12-21T16:03:33.831Z STEP gate core-directory start
+2026-12-21T16:03:50.797Z INFO gate core-directory pull request #10 at bc42601db96c: 2 files, all under test/ or docs/why/
+2026-12-21T16:03:56.565Z INFO gate core-directory CI for bc42601db96c: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:03:56.919Z INFO gate core-directory SonarQube for bc42601db96c: waiting: SonarQube lists no analysis of pull request 10
+2026-12-21T16:05:08.594Z INFO gate core-directory CI for bc42601db96c: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:05:09.680Z INFO gate core-directory SonarQube for bc42601db96c: OK
+2026-12-21T16:05:09.685Z STEP gate core-directory done in 95.9 s
+2026-12-21T16:05:09.751Z STEP merge core-directory start
+2026-12-21T16:05:23.441Z STEP merge core-directory done in 13.7 s
+2026-12-21T16:05:23.506Z STEP record core-directory start
+2026-12-21T16:05:23.514Z STEP record core-directory done in 0.0 s
+2026-12-21T16:05:23.644Z ITEM - core-directory end: merged after 423.6 s
+2026-12-21T16:05:23.652Z ITEM - tar-unpipe start (first): Tar.unpipe in lib/plugins/tar.js, score 2
+2026-12-21T16:05:23.713Z STEP select tar-unpipe start
+2026-12-21T16:05:23.718Z STEP select tar-unpipe done in 0.0 s
+2026-12-21T16:05:23.762Z STEP investigate tar-unpipe start
+2026-12-21T16:05:23.999Z HEARTBEAT investigate tar-unpipe alive; 36m00s into the night; in investigate for 0m00s
+2026-12-21T16:05:35.821Z STEP investigate tar-unpipe done in 12.1 s
+2026-12-21T16:05:35.866Z STEP verify tar-unpipe start
+2026-12-21T16:05:35.870Z STEP verify tar-unpipe done in 0.0 s
+2026-12-21T16:05:35.915Z STEP write tar-unpipe start
+2026-12-21T16:06:20.580Z STEP write tar-unpipe done in 44.7 s
+2026-12-21T16:06:20.629Z STEP check tar-unpipe start
+2026-12-21T16:06:21.686Z STEP check tar-unpipe done in 1.1 s
+2026-12-21T16:06:21.739Z STEP publish tar-unpipe start
+2026-12-21T16:06:30.409Z STEP publish tar-unpipe done in 8.7 s
+2026-12-21T16:06:30.463Z STEP gate tar-unpipe start
+2026-12-21T16:06:47.680Z INFO gate tar-unpipe pull request #11 at e372dd26005f: 2 files, all under test/ or docs/why/
+2026-12-21T16:06:53.353Z INFO gate tar-unpipe CI for e372dd26005f: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:06:53.690Z INFO gate tar-unpipe SonarQube for e372dd26005f: waiting: SonarQube lists no analysis of pull request 11
+2026-12-21T16:08:05.973Z INFO gate tar-unpipe CI for e372dd26005f: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:08:07.448Z INFO gate tar-unpipe SonarQube for e372dd26005f: OK
+2026-12-21T16:08:07.454Z STEP gate tar-unpipe done in 97.0 s
+2026-12-21T16:08:07.508Z STEP merge tar-unpipe start
+2026-12-21T16:08:21.129Z STEP merge tar-unpipe done in 13.6 s
+2026-12-21T16:08:21.179Z STEP record tar-unpipe start
+2026-12-21T16:08:21.187Z STEP record tar-unpipe done in 0.0 s
+2026-12-21T16:08:21.289Z ITEM - tar-unpipe end: merged after 177.6 s
+2026-12-21T16:08:21.296Z ITEM - core-internal-module-append start (first): Archiver._moduleAppend in lib/core.js, score 1.579
+2026-12-21T16:08:21.359Z STEP select core-internal-module-append start
+2026-12-21T16:08:21.362Z STEP select core-internal-module-append done in 0.0 s
+2026-12-21T16:08:21.410Z STEP investigate core-internal-module-append start
+2026-12-21T16:08:44.575Z STEP investigate core-internal-module-append stopped after 23.2 s: The Historian's reply was not a JSON dossier
+2026-12-21T16:08:44.612Z ERROR - core-internal-module-append gave up: The Historian's reply was not a JSON dossier
+2026-12-21T16:08:44.623Z ITEM - core-internal-module-append end: gave-up (The Historian's reply was not a JSON dossier) after 23.3 s
+2026-12-21T16:08:44.630Z ITEM - core-internal-on-stat-queue-task start (first): Archiver._onStatQueueTask in lib/core.js, score 1.455
+2026-12-21T16:08:44.689Z STEP select core-internal-on-stat-queue-task start
+2026-12-21T16:08:44.692Z STEP select core-internal-on-stat-queue-task done in 0.0 s
+2026-12-21T16:08:44.735Z STEP investigate core-internal-on-stat-queue-task start
+2026-12-21T16:09:24.002Z HEARTBEAT investigate core-internal-on-stat-queue-task alive; 40m00s into the night; in investigate for 0m39s
+2026-12-21T16:12:22.097Z STEP investigate core-internal-on-stat-queue-task done in 217.4 s
+2026-12-21T16:12:22.143Z STEP verify core-internal-on-stat-queue-task start
+2026-12-21T16:12:22.146Z STEP verify core-internal-on-stat-queue-task done in 0.0 s
+2026-12-21T16:12:22.193Z STEP write core-internal-on-stat-queue-task start
+2026-12-21T16:13:24.072Z HEARTBEAT write core-internal-on-stat-queue-task alive; 44m00s into the night; in write for 1m02s
+2026-12-21T16:15:24.661Z STEP write core-internal-on-stat-queue-task done in 182.5 s
+2026-12-21T16:15:24.711Z STEP check core-internal-on-stat-queue-task start
+2026-12-21T16:15:27.765Z STEP check core-internal-on-stat-queue-task done in 3.1 s
+2026-12-21T16:15:27.816Z STEP publish core-internal-on-stat-queue-task start
+2026-12-21T16:15:36.995Z STEP publish core-internal-on-stat-queue-task done in 9.2 s
+2026-12-21T16:15:37.052Z STEP gate core-internal-on-stat-queue-task start
+2026-12-21T16:15:54.196Z INFO gate core-internal-on-stat-queue-task pull request #12 at 17b5994a0e0b: 2 files, all under test/ or docs/why/
+2026-12-21T16:15:59.927Z INFO gate core-internal-on-stat-queue-task CI for 17b5994a0e0b: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T16:16:00.821Z INFO gate core-internal-on-stat-queue-task SonarQube for 17b5994a0e0b: waiting: SonarQube lists no analysis of pull request 12
+2026-12-21T16:16:38.018Z INFO gate core-internal-on-stat-queue-task SonarQube for 17b5994a0e0b: OK
+2026-12-21T16:17:13.674Z INFO gate core-internal-on-stat-queue-task CI for 17b5994a0e0b: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T16:17:13.678Z STEP gate core-internal-on-stat-queue-task done in 96.6 s
+2026-12-21T16:17:13.759Z STEP merge core-internal-on-stat-queue-task start
+2026-12-21T16:17:24.077Z HEARTBEAT merge core-internal-on-stat-queue-task alive; 48m00s into the night; in merge for 0m10s
+2026-12-21T16:17:27.719Z STEP merge core-internal-on-stat-queue-task done in 14.0 s
+2026-12-21T16:17:27.783Z STEP record core-internal-on-stat-queue-task start
+2026-12-21T16:17:27.792Z STEP record core-internal-on-stat-queue-task done in 0.0 s
+2026-12-21T16:17:27.921Z ITEM - core-internal-on-stat-queue-task end: merged after 523.3 s
+2026-12-21T16:17:27.928Z ITEM - utils-dateify start (first): dateify in lib/utils.js, score 1.455
+2026-12-21T16:17:27.995Z STEP select utils-dateify start
+2026-12-21T16:17:28.000Z STEP select utils-dateify done in 0.0 s
+2026-12-21T16:17:28.047Z STEP investigate utils-dateify start
+2026-12-21T16:17:44.138Z STEP investigate utils-dateify done in 16.1 s
+2026-12-21T16:17:44.181Z STEP verify utils-dateify start
+2026-12-21T16:17:44.184Z STEP verify utils-dateify done in 0.0 s
+2026-12-21T16:17:44.230Z STEP write utils-dateify start
+2026-12-21T16:18:30.939Z STEP write utils-dateify done in 46.7 s
+2026-12-21T16:18:30.986Z STEP check utils-dateify start
+2026-12-21T16:18:32.442Z STEP check utils-dateify done in 1.5 s
+2026-12-21T16:18:32.491Z STEP publish utils-dateify start
+2026-12-21T16:18:41.140Z STEP publish utils-dateify done in 8.7 s
+2026-12-21T16:18:41.195Z STEP gate utils-dateify start
+2026-12-21T16:18:58.521Z INFO gate utils-dateify pull request #13 at be7ef1218964: 2 files, all under test/ or docs/why/
+2026-12-21T16:19:04.248Z INFO gate utils-dateify CI for be7ef1218964: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:19:04.618Z INFO gate utils-dateify SonarQube for be7ef1218964: waiting: SonarQube lists no analysis of pull request 13
+2026-12-21T16:20:16.342Z INFO gate utils-dateify CI for be7ef1218964: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:20:17.256Z INFO gate utils-dateify SonarQube for be7ef1218964: OK
+2026-12-21T16:20:17.260Z STEP gate utils-dateify done in 96.1 s
+2026-12-21T16:20:17.320Z STEP merge utils-dateify start
+2026-12-21T16:20:31.016Z STEP merge utils-dateify done in 13.7 s
+2026-12-21T16:20:31.074Z STEP record utils-dateify start
+2026-12-21T16:20:31.082Z STEP record utils-dateify done in 0.0 s
+2026-12-21T16:20:31.203Z ITEM - utils-dateify end: merged after 183.3 s
+2026-12-21T16:20:31.208Z ITEM - core-on-glob-match start (first): onGlobMatch in lib/core.js, score 1.448
+2026-12-21T16:20:31.271Z STEP select core-on-glob-match start
+2026-12-21T16:20:31.275Z STEP select core-on-glob-match done in 0.0 s
+2026-12-21T16:20:31.322Z STEP investigate core-on-glob-match start
+2026-12-21T16:20:53.962Z STEP investigate core-on-glob-match done in 22.6 s
+2026-12-21T16:20:54.003Z STEP verify core-on-glob-match start
+2026-12-21T16:20:54.008Z STEP verify core-on-glob-match done in 0.0 s
+2026-12-21T16:20:54.054Z STEP write core-on-glob-match start
+2026-12-21T16:21:24.081Z HEARTBEAT write core-on-glob-match alive; 52m00s into the night; in write for 0m30s
+2026-12-21T16:24:47.471Z STEP write core-on-glob-match done in 233.4 s
+2026-12-21T16:24:47.519Z STEP check core-on-glob-match start
+2026-12-21T16:25:07.827Z STEP check core-on-glob-match done in 20.3 s
+2026-12-21T16:25:07.883Z STEP publish core-on-glob-match start
+2026-12-21T16:25:16.625Z STEP publish core-on-glob-match done in 8.7 s
+2026-12-21T16:25:16.684Z STEP gate core-on-glob-match start
+2026-12-21T16:25:24.084Z HEARTBEAT gate core-on-glob-match alive; 56m00s into the night; in gate for 0m07s
+2026-12-21T16:25:33.985Z INFO gate core-on-glob-match pull request #14 at 0b2befb55a9d: 2 files, all under test/ or docs/why/
+2026-12-21T16:25:39.653Z INFO gate core-on-glob-match CI for 0b2befb55a9d: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:25:40.000Z INFO gate core-on-glob-match SonarQube for 0b2befb55a9d: waiting: SonarQube lists no analysis of pull request 14
+2026-12-21T16:26:52.009Z INFO gate core-on-glob-match CI for 0b2befb55a9d: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:26:52.858Z INFO gate core-on-glob-match SonarQube for 0b2befb55a9d: OK
+2026-12-21T16:26:52.862Z STEP gate core-on-glob-match done in 96.2 s
+2026-12-21T16:26:52.927Z STEP merge core-on-glob-match start
+2026-12-21T16:27:06.696Z STEP merge core-on-glob-match done in 13.8 s
+2026-12-21T16:27:06.758Z STEP record core-on-glob-match start
+2026-12-21T16:27:06.767Z STEP record core-on-glob-match done in 0.0 s
+2026-12-21T16:27:06.890Z ITEM - core-on-glob-match end: merged after 395.7 s
+2026-12-21T16:27:06.897Z ITEM - error-archiver-error start (first): ArchiverError in lib/error.js, score 1.429
+2026-12-21T16:27:06.959Z STEP select error-archiver-error start
+2026-12-21T16:27:06.964Z STEP select error-archiver-error done in 0.0 s
+2026-12-21T16:27:07.011Z STEP investigate error-archiver-error start
+2026-12-21T16:27:48.922Z STEP investigate error-archiver-error done in 41.9 s
+2026-12-21T16:27:48.968Z STEP verify error-archiver-error start
+2026-12-21T16:27:48.972Z STEP verify error-archiver-error done in 0.0 s
+2026-12-21T16:27:49.019Z STEP write error-archiver-error start
+2026-12-21T16:28:32.936Z STEP write error-archiver-error done in 43.9 s
+2026-12-21T16:28:32.985Z STEP check error-archiver-error start
+2026-12-21T16:28:34.433Z STEP check error-archiver-error done in 1.5 s
+2026-12-21T16:28:34.479Z STEP publish error-archiver-error start
+2026-12-21T16:28:43.346Z STEP publish error-archiver-error done in 8.9 s
+2026-12-21T16:28:43.405Z STEP gate error-archiver-error start
+2026-12-21T16:29:00.333Z INFO gate error-archiver-error pull request #15 at 8137002552ce: 2 files, all under test/ or docs/why/
+2026-12-21T16:29:06.012Z INFO gate error-archiver-error CI for 8137002552ce: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:29:06.423Z INFO gate error-archiver-error SonarQube for 8137002552ce: waiting: SonarQube lists no analysis of pull request 15
+2026-12-21T16:29:24.086Z HEARTBEAT gate error-archiver-error alive; 1h00m into the night; in gate for 0m41s
+2026-12-21T16:29:42.132Z INFO gate error-archiver-error CI for 8137002552ce: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:29:42.914Z INFO gate error-archiver-error SonarQube for 8137002552ce: OK
+2026-12-21T16:29:42.920Z STEP gate error-archiver-error done in 59.5 s
+2026-12-21T16:29:42.976Z STEP merge error-archiver-error start
+2026-12-21T16:29:56.819Z STEP merge error-archiver-error done in 13.8 s
+2026-12-21T16:29:56.874Z STEP record error-archiver-error start
+2026-12-21T16:29:56.883Z STEP record error-archiver-error done in 0.0 s
+2026-12-21T16:29:57.005Z ITEM - error-archiver-error end: merged after 170.1 s
+2026-12-21T16:29:57.013Z ITEM - core-internal-module-finalize start (first): Archiver._moduleFinalize in lib/core.js, score 1.185
+2026-12-21T16:29:57.074Z STEP select core-internal-module-finalize start
+2026-12-21T16:29:57.078Z STEP select core-internal-module-finalize done in 0.0 s
+2026-12-21T16:29:57.127Z STEP investigate core-internal-module-finalize start
+2026-12-21T16:30:57.980Z STEP investigate core-internal-module-finalize done in 60.9 s
+2026-12-21T16:30:58.025Z STEP verify core-internal-module-finalize start
+2026-12-21T16:30:58.029Z STEP verify core-internal-module-finalize done in 0.0 s
+2026-12-21T16:30:58.069Z STEP write core-internal-module-finalize start
+2026-12-21T16:31:46.128Z STEP write core-internal-module-finalize done in 48.1 s
+2026-12-21T16:31:46.176Z STEP check core-internal-module-finalize start
+2026-12-21T16:31:47.675Z STEP check core-internal-module-finalize done in 1.5 s
+2026-12-21T16:31:47.723Z STEP publish core-internal-module-finalize start
+2026-12-21T16:31:56.647Z STEP publish core-internal-module-finalize done in 8.9 s
+2026-12-21T16:31:56.700Z STEP gate core-internal-module-finalize start
+2026-12-21T16:32:13.861Z INFO gate core-internal-module-finalize pull request #16 at e221a9e0e042: 2 files, all under test/ or docs/why/
+2026-12-21T16:32:19.592Z INFO gate core-internal-module-finalize CI for e221a9e0e042: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:32:19.994Z INFO gate core-internal-module-finalize SonarQube for e221a9e0e042: waiting: SonarQube lists no analysis of pull request 16
+2026-12-21T16:33:24.089Z HEARTBEAT gate core-internal-module-finalize alive; 1h04m into the night; in gate for 1m27s
+2026-12-21T16:33:31.991Z INFO gate core-internal-module-finalize CI for e221a9e0e042: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:33:33.198Z INFO gate core-internal-module-finalize SonarQube for e221a9e0e042: OK
+2026-12-21T16:33:33.203Z STEP gate core-internal-module-finalize done in 96.5 s
+2026-12-21T16:33:33.265Z STEP merge core-internal-module-finalize start
+2026-12-21T16:33:47.077Z STEP merge core-internal-module-finalize done in 13.8 s
+2026-12-21T16:33:47.136Z STEP record core-internal-module-finalize start
+2026-12-21T16:33:47.145Z STEP record core-internal-module-finalize done in 0.0 s
+2026-12-21T16:33:47.267Z ITEM - core-internal-module-finalize end: merged after 230.3 s
+2026-12-21T16:33:47.275Z ITEM - core-internal-on-module-error start (first): Archiver._onModuleError in lib/core.js, score 1
+2026-12-21T16:33:47.339Z STEP select core-internal-on-module-error start
+2026-12-21T16:33:47.343Z STEP select core-internal-on-module-error done in 0.0 s
+2026-12-21T16:33:47.393Z STEP investigate core-internal-on-module-error start
+2026-12-21T16:34:03.979Z STEP investigate core-internal-on-module-error done in 16.6 s
+2026-12-21T16:34:04.026Z STEP verify core-internal-on-module-error start
+2026-12-21T16:34:04.030Z STEP verify core-internal-on-module-error done in 0.0 s
+2026-12-21T16:34:04.071Z STEP write core-internal-on-module-error start
+2026-12-21T16:35:19.465Z STEP write core-internal-on-module-error done in 75.4 s
+2026-12-21T16:35:19.509Z STEP check core-internal-on-module-error start
+2026-12-21T16:35:20.636Z STEP check core-internal-on-module-error done in 1.1 s
+2026-12-21T16:35:20.685Z STEP publish core-internal-on-module-error start
+2026-12-21T16:35:30.625Z STEP publish core-internal-on-module-error done in 9.9 s
+2026-12-21T16:35:30.678Z STEP gate core-internal-on-module-error start
+2026-12-21T16:35:47.861Z INFO gate core-internal-on-module-error pull request #17 at 6e4f608e45f8: 2 files, all under test/ or docs/why/
+2026-12-21T16:35:53.528Z INFO gate core-internal-on-module-error CI for 6e4f608e45f8: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:35:53.894Z INFO gate core-internal-on-module-error SonarQube for 6e4f608e45f8: waiting: SonarQube lists no analysis of pull request 17
+2026-12-21T16:37:05.653Z INFO gate core-internal-on-module-error CI for 6e4f608e45f8: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T16:37:06.918Z INFO gate core-internal-on-module-error SonarQube for 6e4f608e45f8: OK
+2026-12-21T16:37:06.924Z STEP gate core-internal-on-module-error done in 96.3 s
+2026-12-21T16:37:06.976Z STEP merge core-internal-on-module-error start
+2026-12-21T16:37:21.125Z STEP merge core-internal-on-module-error done in 14.2 s
+2026-12-21T16:37:21.180Z STEP record core-internal-on-module-error start
+2026-12-21T16:37:21.189Z STEP record core-internal-on-module-error done in 0.0 s
+2026-12-21T16:37:21.302Z ITEM - core-internal-on-module-error end: merged after 214.0 s
+2026-12-21T16:37:21.309Z ITEM - core-on-glob-error start (first): onGlobError in lib/core.js, score 1
+2026-12-21T16:37:21.378Z STEP select core-on-glob-error start
+2026-12-21T16:37:21.383Z STEP select core-on-glob-error done in 0.0 s
+2026-12-21T16:37:21.433Z STEP investigate core-on-glob-error start
+2026-12-21T16:37:24.138Z HEARTBEAT investigate core-on-glob-error alive; 1h08m into the night; in investigate for 0m03s
+2026-12-21T16:37:38.142Z STEP investigate core-on-glob-error done in 16.7 s
+2026-12-21T16:37:38.186Z STEP verify core-on-glob-error start
+2026-12-21T16:37:38.189Z STEP verify core-on-glob-error done in 0.0 s
+2026-12-21T16:37:38.236Z STEP write core-on-glob-error start
+2026-12-21T16:40:25.550Z STEP write core-on-glob-error done in 167.3 s
+2026-12-21T16:40:25.598Z STEP check core-on-glob-error start
+2026-12-21T16:40:33.458Z STEP check core-on-glob-error done in 7.9 s
+2026-12-21T16:40:33.507Z STEP publish core-on-glob-error start
+2026-12-21T16:40:43.687Z STEP publish core-on-glob-error done in 10.2 s
+2026-12-21T16:40:43.743Z STEP gate core-on-glob-error start
+2026-12-21T16:41:01.017Z INFO gate core-on-glob-error pull request #18 at 41556772f59c: 2 files, all under test/ or docs/why/
+2026-12-21T16:41:06.748Z INFO gate core-on-glob-error CI for 41556772f59c: pending (sonarcloud, build (18.x), build (20.x))
+2026-12-21T16:41:07.155Z INFO gate core-on-glob-error SonarQube for 41556772f59c: waiting: SonarQube lists no analysis of pull request 18
+2026-12-21T16:41:24.142Z HEARTBEAT gate core-on-glob-error alive; 1h12m into the night; in gate for 0m40s
+2026-12-21T16:42:19.042Z INFO gate core-on-glob-error CI for 41556772f59c: success (sonarcloud, build (18.x), build (20.x))
+2026-12-21T16:42:19.982Z INFO gate core-on-glob-error SonarQube for 41556772f59c: OK
+2026-12-21T16:42:19.987Z STEP gate core-on-glob-error done in 96.2 s
+2026-12-21T16:42:20.040Z STEP merge core-on-glob-error start
+2026-12-21T16:42:34.030Z STEP merge core-on-glob-error done in 14.0 s
+2026-12-21T16:42:34.091Z STEP record core-on-glob-error start
+2026-12-21T16:42:34.101Z STEP record core-on-glob-error done in 0.0 s
+2026-12-21T16:42:34.216Z ITEM - core-on-glob-error end: merged after 312.9 s
+2026-12-21T16:42:34.223Z ITEM - core-on-glob-error-2 start (first): onGlobError in lib/core.js, score 1
+2026-12-21T16:42:34.285Z STEP select core-on-glob-error-2 start
+2026-12-21T16:42:34.289Z STEP select core-on-glob-error-2 done in 0.0 s
+2026-12-21T16:42:34.335Z STEP investigate core-on-glob-error-2 start
+2026-12-21T16:42:48.712Z STEP investigate core-on-glob-error-2 done in 14.4 s
+2026-12-21T16:42:48.754Z STEP verify core-on-glob-error-2 start
+2026-12-21T16:42:48.758Z STEP verify core-on-glob-error-2 done in 0.0 s
+2026-12-21T16:42:48.798Z STEP write core-on-glob-error-2 start
+2026-12-21T16:45:02.428Z STEP write core-on-glob-error-2 done in 133.6 s
+2026-12-21T16:45:02.477Z STEP check core-on-glob-error-2 start
+2026-12-21T16:45:11.902Z STEP check core-on-glob-error-2 done in 9.4 s
+2026-12-21T16:45:11.954Z STEP publish core-on-glob-error-2 start
+2026-12-21T16:45:20.916Z STEP publish core-on-glob-error-2 done in 9.0 s
+2026-12-21T16:45:20.971Z STEP gate core-on-glob-error-2 start
+2026-12-21T16:45:24.145Z HEARTBEAT gate core-on-glob-error-2 alive; 1h16m into the night; in gate for 0m03s
+2026-12-21T16:45:38.000Z INFO gate core-on-glob-error-2 pull request #19 at 443179d9148b: 2 files, all under test/ or docs/why/
+2026-12-21T16:45:43.662Z INFO gate core-on-glob-error-2 CI for 443179d9148b: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:45:44.150Z INFO gate core-on-glob-error-2 SonarQube for 443179d9148b: waiting: SonarQube lists no analysis of pull request 19
+2026-12-21T16:46:55.945Z INFO gate core-on-glob-error-2 CI for 443179d9148b: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:46:56.930Z INFO gate core-on-glob-error-2 SonarQube for 443179d9148b: OK
+2026-12-21T16:46:56.935Z STEP gate core-on-glob-error-2 done in 96.0 s
+2026-12-21T16:46:56.997Z STEP merge core-on-glob-error-2 start
+2026-12-21T16:47:10.818Z STEP merge core-on-glob-error-2 done in 13.8 s
+2026-12-21T16:47:10.880Z STEP record core-on-glob-error-2 start
+2026-12-21T16:47:10.887Z STEP record core-on-glob-error-2 done in 0.0 s
+2026-12-21T16:47:10.997Z ITEM - core-on-glob-error-2 end: merged after 276.8 s
+2026-12-21T16:47:11.005Z ITEM - zip-unpipe start (first): Zip.unpipe in lib/plugins/zip.js, score 1
+2026-12-21T16:47:11.067Z STEP select zip-unpipe start
+2026-12-21T16:47:11.072Z STEP select zip-unpipe done in 0.0 s
+2026-12-21T16:47:11.117Z STEP investigate zip-unpipe start
+2026-12-21T16:48:22.135Z STEP investigate zip-unpipe done in 71.0 s
+2026-12-21T16:48:22.182Z STEP verify zip-unpipe start
+2026-12-21T16:48:22.187Z STEP verify zip-unpipe done in 0.0 s
+2026-12-21T16:48:22.231Z STEP write zip-unpipe start
+2026-12-21T16:48:58.980Z STEP write zip-unpipe done in 36.8 s
+2026-12-21T16:48:59.024Z STEP check zip-unpipe start
+2026-12-21T16:49:00.095Z STEP check zip-unpipe done in 1.1 s
+2026-12-21T16:49:00.143Z STEP publish zip-unpipe start
+2026-12-21T16:49:08.862Z STEP publish zip-unpipe done in 8.7 s
+2026-12-21T16:49:08.917Z STEP gate zip-unpipe start
+2026-12-21T16:49:24.148Z HEARTBEAT gate zip-unpipe alive; 1h20m into the night; in gate for 0m15s
+2026-12-21T16:49:26.051Z INFO gate zip-unpipe pull request #20 at 86c8b2afd771: 2 files, all under test/ or docs/why/
+2026-12-21T16:49:31.787Z INFO gate zip-unpipe CI for 86c8b2afd771: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:49:32.195Z INFO gate zip-unpipe SonarQube for 86c8b2afd771: waiting: SonarQube lists no analysis of pull request 20
+2026-12-21T16:50:44.105Z INFO gate zip-unpipe CI for 86c8b2afd771: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T16:50:45.213Z INFO gate zip-unpipe SonarQube for 86c8b2afd771: OK
+2026-12-21T16:50:45.216Z STEP gate zip-unpipe done in 96.3 s
+2026-12-21T16:50:45.274Z STEP merge zip-unpipe start
+2026-12-21T16:50:59.273Z STEP merge zip-unpipe done in 14.0 s
+2026-12-21T16:50:59.329Z STEP record zip-unpipe start
+2026-12-21T16:50:59.339Z STEP record zip-unpipe done in 0.0 s
+2026-12-21T16:50:59.449Z ITEM - zip-unpipe end: merged after 228.4 s
+2026-12-21T16:50:59.457Z ITEM - core-internal-on-queue-drain start (first): Archiver._onQueueDrain in lib/core.js, score 0.941
+2026-12-21T16:50:59.527Z STEP select core-internal-on-queue-drain start
+2026-12-21T16:50:59.531Z STEP select core-internal-on-queue-drain done in 0.0 s
+2026-12-21T16:50:59.576Z STEP investigate core-internal-on-queue-drain start
+2026-12-21T16:51:18.184Z STEP investigate core-internal-on-queue-drain done in 18.6 s
+2026-12-21T16:51:18.230Z STEP verify core-internal-on-queue-drain start
+2026-12-21T16:51:18.233Z STEP verify core-internal-on-queue-drain done in 0.0 s
+2026-12-21T16:51:18.278Z STEP write core-internal-on-queue-drain start
+2026-12-21T16:52:08.095Z STEP write core-internal-on-queue-drain done in 49.8 s
+2026-12-21T16:52:08.141Z STEP check core-internal-on-queue-drain start
+2026-12-21T16:52:09.599Z STEP check core-internal-on-queue-drain done in 1.5 s
+2026-12-21T16:52:09.646Z STEP publish core-internal-on-queue-drain start
+2026-12-21T16:52:18.535Z STEP publish core-internal-on-queue-drain done in 8.9 s
+2026-12-21T16:52:18.580Z STEP gate core-internal-on-queue-drain start
+2026-12-21T16:52:35.701Z INFO gate core-internal-on-queue-drain pull request #21 at d13b8f184a25: 2 files, all under test/ or docs/why/
+2026-12-21T16:52:41.388Z INFO gate core-internal-on-queue-drain CI for d13b8f184a25: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T16:52:41.840Z INFO gate core-internal-on-queue-drain SonarQube for d13b8f184a25: waiting: SonarQube lists no analysis of pull request 21
+2026-12-21T16:53:24.152Z HEARTBEAT gate core-internal-on-queue-drain alive; 1h24m into the night; in gate for 1m06s
+2026-12-21T16:53:53.563Z INFO gate core-internal-on-queue-drain CI for d13b8f184a25: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T16:53:54.543Z INFO gate core-internal-on-queue-drain SonarQube for d13b8f184a25: OK
+2026-12-21T16:53:54.548Z STEP gate core-internal-on-queue-drain done in 96.0 s
+2026-12-21T16:53:54.608Z STEP merge core-internal-on-queue-drain start
+2026-12-21T16:54:08.202Z STEP merge core-internal-on-queue-drain done in 13.6 s
+2026-12-21T16:54:08.260Z STEP record core-internal-on-queue-drain start
+2026-12-21T16:54:08.267Z STEP record core-internal-on-queue-drain done in 0.0 s
+2026-12-21T16:54:08.392Z ITEM - core-internal-on-queue-drain end: merged after 188.9 s
+2026-12-21T16:54:08.400Z ITEM - json-onend start (first): onend in lib/plugins/json.js, score 0.9
+2026-12-21T16:54:08.459Z STEP select json-onend start
+2026-12-21T16:54:08.464Z STEP select json-onend done in 0.0 s
+2026-12-21T16:54:08.512Z STEP investigate json-onend start
+2026-12-21T16:54:25.331Z STEP investigate json-onend stopped after 16.8 s: The Historian's reply was not a JSON dossier
+2026-12-21T16:54:25.365Z ERROR - json-onend gave up: The Historian's reply was not a JSON dossier
+2026-12-21T16:54:25.377Z ITEM - json-onend end: gave-up (The Historian's reply was not a JSON dossier) after 17.0 s
+2026-12-21T16:54:25.384Z ITEM - tar-pipe start (first): Tar.pipe in lib/plugins/tar.js, score 0.889
+2026-12-21T16:54:25.443Z STEP select tar-pipe start
+2026-12-21T16:54:25.447Z STEP select tar-pipe done in 0.0 s
+2026-12-21T16:54:25.490Z STEP investigate tar-pipe start
+2026-12-21T16:54:38.664Z STEP investigate tar-pipe done in 13.2 s
+2026-12-21T16:54:38.708Z STEP verify tar-pipe start
+2026-12-21T16:54:38.712Z STEP verify tar-pipe done in 0.0 s
+2026-12-21T16:54:38.752Z STEP write tar-pipe start
+2026-12-21T16:54:39.031Z CHAOS write tar-pipe kill -9 (pid 19648)
+2026-12-21T16:54:45.086Z INFO night - caffeinate -i active (pid 85662)
+2026-12-21T16:54:45.091Z INFO night - real mode; 58 ranked items in the survey of 52d1d349dfa2; models (claude-code) Historian claude-opus-5-5, Skeptic claude-sonnet-5-5
+2026-12-21T16:54:45.235Z RESUME - - night resumed at 2026-12-21T16:54:45.235Z; deadline stays 2026-12-21T21:29:23.743Z
+2026-12-21T16:54:45.242Z CRASH write tar-pipe killed with SIGKILL at 2026-12-21T16:54:39.031Z (pid 19648); resumed
+2026-12-21T16:54:45.246Z INFO - - reclaimed the lock from dead pid 19648
+2026-12-21T16:54:45.250Z INFO - - reconciled core-internal-module-append/investigate: did-not-happen
+2026-12-21T16:54:45.254Z INFO - - reconciled json-onend/investigate: did-not-happen
+2026-12-21T16:54:45.258Z INFO - - reconciled tar-pipe/write/1: did-not-happen
+2026-12-21T16:54:45.261Z ITEM - tar-pipe continue (first) from its checkpoint
+2026-12-21T16:54:45.295Z RESUME write tar-pipe RESUME skipped finished steps select, investigate, verify for tar-pipe
+2026-12-21T16:54:45.302Z STEP write tar-pipe start
+2026-12-21T16:55:27.930Z STEP write tar-pipe done in 42.6 s
+2026-12-21T16:55:27.971Z STEP check tar-pipe start
+2026-12-21T16:55:29.037Z STEP check tar-pipe done in 1.1 s
+2026-12-21T16:55:29.085Z STEP publish tar-pipe start
+2026-12-21T16:55:37.803Z STEP publish tar-pipe done in 8.7 s
+2026-12-21T16:55:37.855Z STEP gate tar-pipe start
+2026-12-21T16:55:55.174Z INFO gate tar-pipe pull request #22 at 707e42957a1d: 2 files, all under test/ or docs/why/
+2026-12-21T16:56:00.910Z INFO gate tar-pipe CI for 707e42957a1d: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:56:01.316Z INFO gate tar-pipe SonarQube for 707e42957a1d: waiting: SonarQube lists no analysis of pull request 22
+2026-12-21T16:57:13.147Z INFO gate tar-pipe CI for 707e42957a1d: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T16:57:14.123Z INFO gate tar-pipe SonarQube for 707e42957a1d: OK
+2026-12-21T16:57:14.127Z STEP gate tar-pipe done in 96.3 s
+2026-12-21T16:57:14.200Z STEP merge tar-pipe start
+2026-12-21T16:57:28.086Z STEP merge tar-pipe done in 13.9 s
+2026-12-21T16:57:28.143Z STEP record tar-pipe start
+2026-12-21T16:57:28.150Z STEP record tar-pipe done in 0.0 s
+2026-12-21T16:57:28.267Z ITEM - tar-pipe end: merged after 182.9 s
+2026-12-21T16:57:28.276Z ITEM - core-abort start (first): Archiver.abort in lib/core.js, score 0.857
+2026-12-21T16:57:28.343Z STEP select core-abort start
+2026-12-21T16:57:28.347Z STEP select core-abort done in 0.0 s
+2026-12-21T16:57:28.394Z STEP investigate core-abort start
+2026-12-21T16:57:41.309Z STEP investigate core-abort done in 12.9 s
+2026-12-21T16:57:41.353Z STEP verify core-abort start
+2026-12-21T16:57:41.357Z STEP verify core-abort done in 0.0 s
+2026-12-21T16:57:41.401Z STEP write core-abort start
+2026-12-21T16:58:33.777Z STEP write core-abort done in 52.4 s
+2026-12-21T16:58:33.831Z STEP check core-abort start
+2026-12-21T16:58:35.130Z STEP check core-abort done in 1.3 s
+2026-12-21T16:58:35.182Z STEP publish core-abort start
+2026-12-21T16:58:43.763Z STEP publish core-abort done in 8.6 s
+2026-12-21T16:58:43.820Z STEP gate core-abort start
+2026-12-21T16:58:45.234Z HEARTBEAT gate core-abort alive; 1h29m into the night; in gate for 0m01s
+2026-12-21T16:59:01.031Z INFO gate core-abort pull request #23 at 528127481c09: 2 files, all under test/ or docs/why/
+2026-12-21T16:59:06.763Z INFO gate core-abort CI for 528127481c09: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T16:59:07.174Z INFO gate core-abort SonarQube for 528127481c09: waiting: SonarQube lists no analysis of pull request 23
+2026-12-21T17:00:18.923Z INFO gate core-abort CI for 528127481c09: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:00:19.743Z INFO gate core-abort SonarQube for 528127481c09: OK
+2026-12-21T17:00:19.747Z STEP gate core-abort done in 95.9 s
+2026-12-21T17:00:19.802Z STEP merge core-abort start
+2026-12-21T17:00:33.736Z STEP merge core-abort done in 13.9 s
+2026-12-21T17:00:33.796Z STEP record core-abort start
+2026-12-21T17:00:33.806Z STEP record core-abort done in 0.0 s
+2026-12-21T17:00:33.914Z ITEM - core-abort end: merged after 185.6 s
+2026-12-21T17:00:33.921Z ITEM - core-internal-on-queue-task start (first): Archiver._onQueueTask in lib/core.js, score 0.857
+2026-12-21T17:00:33.983Z STEP select core-internal-on-queue-task start
+2026-12-21T17:00:33.986Z STEP select core-internal-on-queue-task done in 0.0 s
+2026-12-21T17:00:34.030Z STEP investigate core-internal-on-queue-task start
+2026-12-21T17:01:13.350Z STEP investigate core-internal-on-queue-task done in 39.3 s
+2026-12-21T17:01:13.397Z STEP verify core-internal-on-queue-task start
+2026-12-21T17:01:13.401Z STEP verify core-internal-on-queue-task done in 0.0 s
+2026-12-21T17:01:13.450Z STEP write core-internal-on-queue-task start
+2026-12-21T17:02:16.896Z STEP write core-internal-on-queue-task done in 63.5 s
+2026-12-21T17:02:16.944Z STEP check core-internal-on-queue-task start
+2026-12-21T17:02:19.039Z STEP check core-internal-on-queue-task done in 2.1 s
+2026-12-21T17:02:19.091Z STEP publish core-internal-on-queue-task start
+2026-12-21T17:02:28.020Z STEP publish core-internal-on-queue-task done in 8.9 s
+2026-12-21T17:02:28.078Z STEP gate core-internal-on-queue-task start
+2026-12-21T17:02:45.220Z INFO gate core-internal-on-queue-task pull request #24 at 37d88929f5db: 2 files, all under test/ or docs/why/
+2026-12-21T17:02:45.236Z HEARTBEAT gate core-internal-on-queue-task alive; 1h33m into the night; in gate for 0m17s
+2026-12-21T17:02:51.023Z INFO gate core-internal-on-queue-task CI for 37d88929f5db: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:02:51.416Z INFO gate core-internal-on-queue-task SonarQube for 37d88929f5db: waiting: SonarQube lists no analysis of pull request 24
+2026-12-21T17:04:03.522Z INFO gate core-internal-on-queue-task CI for 37d88929f5db: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:04:04.441Z INFO gate core-internal-on-queue-task SonarQube for 37d88929f5db: OK
+2026-12-21T17:04:04.444Z STEP gate core-internal-on-queue-task done in 96.4 s
+2026-12-21T17:04:04.499Z STEP merge core-internal-on-queue-task start
+2026-12-21T17:04:18.299Z STEP merge core-internal-on-queue-task done in 13.8 s
+2026-12-21T17:04:18.360Z STEP record core-internal-on-queue-task start
+2026-12-21T17:04:18.369Z STEP record core-internal-on-queue-task done in 0.0 s
+2026-12-21T17:04:18.487Z ITEM - core-internal-on-queue-task end: merged after 224.6 s
+2026-12-21T17:04:18.495Z ITEM - core-internal-maybe-finalize start (first): Archiver._maybeFinalize in lib/core.js, score 0.842
+2026-12-21T17:04:18.558Z STEP select core-internal-maybe-finalize start
+2026-12-21T17:04:18.562Z STEP select core-internal-maybe-finalize done in 0.0 s
+2026-12-21T17:04:18.613Z STEP investigate core-internal-maybe-finalize start
+2026-12-21T17:04:39.828Z STEP investigate core-internal-maybe-finalize done in 21.2 s
+2026-12-21T17:04:39.870Z STEP verify core-internal-maybe-finalize start
+2026-12-21T17:04:39.873Z STEP verify core-internal-maybe-finalize done in 0.0 s
+2026-12-21T17:04:39.918Z STEP write core-internal-maybe-finalize start
+2026-12-21T17:05:44.239Z STEP write core-internal-maybe-finalize done in 64.3 s
+2026-12-21T17:05:44.284Z STEP check core-internal-maybe-finalize start
+2026-12-21T17:05:46.226Z STEP check core-internal-maybe-finalize done in 1.9 s
+2026-12-21T17:05:46.278Z STEP publish core-internal-maybe-finalize start
+2026-12-21T17:05:54.968Z STEP publish core-internal-maybe-finalize done in 8.7 s
+2026-12-21T17:05:55.028Z STEP gate core-internal-maybe-finalize start
+2026-12-21T17:06:12.097Z INFO gate core-internal-maybe-finalize pull request #25 at 6e25d424596f: 2 files, all under test/ or docs/why/
+2026-12-21T17:06:17.868Z INFO gate core-internal-maybe-finalize CI for 6e25d424596f: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:06:18.381Z INFO gate core-internal-maybe-finalize SonarQube for 6e25d424596f: waiting: SonarQube lists no analysis of pull request 25
+2026-12-21T17:06:45.239Z HEARTBEAT gate core-internal-maybe-finalize alive; 1h37m into the night; in gate for 0m50s
+2026-12-21T17:06:54.121Z INFO gate core-internal-maybe-finalize CI for 6e25d424596f: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:06:55.142Z INFO gate core-internal-maybe-finalize SonarQube for 6e25d424596f: OK
+2026-12-21T17:06:55.145Z STEP gate core-internal-maybe-finalize done in 60.1 s
+2026-12-21T17:06:55.203Z STEP merge core-internal-maybe-finalize start
+2026-12-21T17:07:09.003Z STEP merge core-internal-maybe-finalize done in 13.8 s
+2026-12-21T17:07:09.062Z STEP record core-internal-maybe-finalize start
+2026-12-21T17:07:09.071Z STEP record core-internal-maybe-finalize done in 0.0 s
+2026-12-21T17:07:09.196Z ITEM - core-internal-maybe-finalize end: merged after 170.7 s
+2026-12-21T17:07:09.202Z ITEM - core-pointer start (first): Archiver.pointer in lib/core.js, score 0.667
+2026-12-21T17:07:09.264Z STEP select core-pointer start
+2026-12-21T17:07:09.269Z STEP select core-pointer done in 0.0 s
+2026-12-21T17:07:09.315Z STEP investigate core-pointer start
+2026-12-21T17:07:21.440Z STEP investigate core-pointer done in 12.1 s
+2026-12-21T17:07:21.485Z STEP verify core-pointer start
+2026-12-21T17:07:21.489Z STEP verify core-pointer done in 0.0 s
+2026-12-21T17:07:21.534Z STEP write core-pointer start
+2026-12-21T17:08:25.077Z STEP write core-pointer done in 63.5 s
+2026-12-21T17:08:25.125Z STEP check core-pointer start
+2026-12-21T17:08:26.778Z STEP check core-pointer done in 1.7 s
+2026-12-21T17:08:26.826Z STEP publish core-pointer start
+2026-12-21T17:08:35.470Z STEP publish core-pointer done in 8.6 s
+2026-12-21T17:08:35.523Z STEP gate core-pointer start
+2026-12-21T17:08:52.699Z INFO gate core-pointer pull request #26 at 5650f4bef80d: 2 files, all under test/ or docs/why/
+2026-12-21T17:08:58.434Z INFO gate core-pointer CI for 5650f4bef80d: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T17:08:58.843Z INFO gate core-pointer SonarQube for 5650f4bef80d: waiting: SonarQube lists no analysis of pull request 26
+2026-12-21T17:10:10.963Z INFO gate core-pointer CI for 5650f4bef80d: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T17:10:12.777Z INFO gate core-pointer SonarQube for 5650f4bef80d: ERROR
+2026-12-21T17:10:12.841Z INFO gate core-pointer repair round 2: sending 3 failure lines back to the Scribe
+2026-12-21T17:10:45.243Z HEARTBEAT gate core-pointer alive; 1h41m into the night; in gate for 2m10s
+2026-12-21T17:11:07.561Z INFO gate core-pointer pull request #26 at 389d46fa8269: 2 files, all under test/ or docs/why/
+2026-12-21T17:11:13.257Z INFO gate core-pointer CI for 389d46fa8269: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:11:13.649Z INFO gate core-pointer SonarQube for 389d46fa8269: waiting: SonarQube's latest analysis of pull request 26 is for 5650f4bef80d70adbc8ce9059801d115830a352a, not the head 389d46fa8269bf345e0cb27e63e1e426225ba8dd
+2026-12-21T17:12:25.590Z INFO gate core-pointer CI for 389d46fa8269: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:12:26.509Z INFO gate core-pointer SonarQube for 389d46fa8269: OK
+2026-12-21T17:12:26.513Z STEP gate core-pointer done in 231.0 s
+2026-12-21T17:12:26.568Z STEP merge core-pointer start
+2026-12-21T17:12:40.167Z STEP merge core-pointer done in 13.6 s
+2026-12-21T17:12:40.223Z STEP record core-pointer start
+2026-12-21T17:12:40.233Z STEP record core-pointer done in 0.0 s
+2026-12-21T17:12:40.341Z ITEM - core-pointer end: merged after 331.1 s
+2026-12-21T17:12:40.349Z ITEM - tar-append-2 start (first): append in lib/plugins/tar.js, score 0.667
+2026-12-21T17:12:40.416Z STEP select tar-append-2 start
+2026-12-21T17:12:40.419Z STEP select tar-append-2 done in 0.0 s
+2026-12-21T17:12:40.467Z STEP investigate tar-append-2 start
+2026-12-21T17:12:59.048Z STEP investigate tar-append-2 done in 18.6 s
+2026-12-21T17:12:59.092Z STEP verify tar-append-2 start
+2026-12-21T17:12:59.096Z STEP verify tar-append-2 done in 0.0 s
+2026-12-21T17:12:59.140Z STEP write tar-append-2 start
+2026-12-21T17:14:44.789Z STEP write tar-append-2 done in 105.7 s
+2026-12-21T17:14:44.839Z STEP check tar-append-2 start
+2026-12-21T17:14:45.243Z HEARTBEAT check tar-append-2 alive; 1h45m into the night; in check for 0m00s
+2026-12-21T17:14:45.904Z STEP check tar-append-2 done in 1.1 s
+2026-12-21T17:14:45.952Z STEP publish tar-append-2 start
+2026-12-21T17:14:54.822Z STEP publish tar-append-2 done in 8.9 s
+2026-12-21T17:14:54.878Z STEP gate tar-append-2 start
+2026-12-21T17:15:12.196Z INFO gate tar-append-2 pull request #27 at 5f4b64d6fda0: 2 files, all under test/ or docs/why/
+2026-12-21T17:15:17.931Z INFO gate tar-append-2 CI for 5f4b64d6fda0: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:15:18.683Z INFO gate tar-append-2 SonarQube for 5f4b64d6fda0: waiting: SonarQube lists no analysis of pull request 27
+2026-12-21T17:16:31.454Z INFO gate tar-append-2 CI for 5f4b64d6fda0: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:16:32.373Z INFO gate tar-append-2 SonarQube for 5f4b64d6fda0: OK
+2026-12-21T17:16:32.378Z STEP gate tar-append-2 done in 97.5 s
+2026-12-21T17:16:32.434Z STEP merge tar-append-2 start
+2026-12-21T17:16:46.443Z STEP merge tar-append-2 done in 14.0 s
+2026-12-21T17:16:46.496Z STEP record tar-append-2 start
+2026-12-21T17:16:46.503Z STEP record tar-append-2 done in 0.0 s
+2026-12-21T17:16:46.613Z ITEM - tar-append-2 end: merged after 246.3 s
+2026-12-21T17:16:46.622Z ITEM - tar-internal-on-compressor-error start (first): Tar._onCompressorError in lib/plugins/tar.js, score 0.667
+2026-12-21T17:16:46.685Z STEP select tar-internal-on-compressor-error start
+2026-12-21T17:16:46.689Z STEP select tar-internal-on-compressor-error done in 0.0 s
+2026-12-21T17:16:46.736Z STEP investigate tar-internal-on-compressor-error start
+2026-12-21T17:17:30.958Z STEP investigate tar-internal-on-compressor-error done in 44.2 s
+2026-12-21T17:17:31.003Z STEP verify tar-internal-on-compressor-error start
+2026-12-21T17:17:31.006Z STEP verify tar-internal-on-compressor-error done in 0.0 s
+2026-12-21T17:17:31.060Z STEP write tar-internal-on-compressor-error start
+2026-12-21T17:18:09.986Z STEP write tar-internal-on-compressor-error done in 38.9 s
+2026-12-21T17:18:10.034Z STEP check tar-internal-on-compressor-error start
+2026-12-21T17:18:11.229Z STEP check tar-internal-on-compressor-error done in 1.2 s
+2026-12-21T17:18:11.277Z STEP publish tar-internal-on-compressor-error start
+2026-12-21T17:18:20.080Z STEP publish tar-internal-on-compressor-error done in 8.8 s
+2026-12-21T17:18:20.128Z STEP gate tar-internal-on-compressor-error start
+2026-12-21T17:18:37.202Z INFO gate tar-internal-on-compressor-error pull request #28 at 042987679741: 2 files, all under test/ or docs/why/
+2026-12-21T17:18:42.935Z INFO gate tar-internal-on-compressor-error CI for 042987679741: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:18:43.326Z INFO gate tar-internal-on-compressor-error SonarQube for 042987679741: waiting: SonarQube lists no analysis of pull request 28
+2026-12-21T17:18:45.247Z HEARTBEAT gate tar-internal-on-compressor-error alive; 1h49m into the night; in gate for 0m25s
+2026-12-21T17:19:20.105Z INFO gate tar-internal-on-compressor-error SonarQube for 042987679741: OK
+2026-12-21T17:19:55.843Z INFO gate tar-internal-on-compressor-error CI for 042987679741: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T17:19:55.847Z STEP gate tar-internal-on-compressor-error done in 95.7 s
+2026-12-21T17:19:55.903Z STEP merge tar-internal-on-compressor-error start
+2026-12-21T17:20:09.908Z STEP merge tar-internal-on-compressor-error done in 14.0 s
+2026-12-21T17:20:09.966Z STEP record tar-internal-on-compressor-error start
+2026-12-21T17:20:09.974Z STEP record tar-internal-on-compressor-error done in 0.0 s
+2026-12-21T17:20:10.089Z ITEM - tar-internal-on-compressor-error end: merged after 203.5 s
+2026-12-21T17:20:10.097Z ITEM - core-internal-finalize start (first): Archiver._finalize in lib/core.js, score 0.615
+2026-12-21T17:20:10.160Z STEP select core-internal-finalize start
+2026-12-21T17:20:10.163Z STEP select core-internal-finalize done in 0.0 s
+2026-12-21T17:20:10.213Z STEP investigate core-internal-finalize start
+2026-12-21T17:20:32.841Z STEP investigate core-internal-finalize done in 22.6 s
+2026-12-21T17:20:32.886Z STEP verify core-internal-finalize start
+2026-12-21T17:20:32.890Z STEP verify core-internal-finalize done in 0.0 s
+2026-12-21T17:20:32.936Z STEP write core-internal-finalize start
+2026-12-21T17:22:20.608Z STEP write core-internal-finalize done in 107.7 s
+2026-12-21T17:22:20.654Z STEP check core-internal-finalize start
+2026-12-21T17:22:24.339Z STEP check core-internal-finalize done in 3.7 s
+2026-12-21T17:22:24.386Z STEP publish core-internal-finalize start
+2026-12-21T17:22:33.234Z STEP publish core-internal-finalize done in 8.9 s
+2026-12-21T17:22:33.285Z STEP gate core-internal-finalize start
+2026-12-21T17:22:45.250Z HEARTBEAT gate core-internal-finalize alive; 1h53m into the night; in gate for 0m12s
+2026-12-21T17:22:50.435Z INFO gate core-internal-finalize pull request #29 at 6967b1e5f624: 2 files, all under test/ or docs/why/
+2026-12-21T17:22:56.102Z INFO gate core-internal-finalize CI for 6967b1e5f624: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:22:56.580Z INFO gate core-internal-finalize SonarQube for 6967b1e5f624: waiting: SonarQube lists no analysis of pull request 29
+2026-12-21T17:23:33.236Z INFO gate core-internal-finalize SonarQube for 6967b1e5f624: OK
+2026-12-21T17:24:08.977Z INFO gate core-internal-finalize CI for 6967b1e5f624: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:24:08.982Z STEP gate core-internal-finalize done in 95.7 s
+2026-12-21T17:24:09.046Z STEP merge core-internal-finalize start
+2026-12-21T17:24:22.739Z STEP merge core-internal-finalize done in 13.7 s
+2026-12-21T17:24:22.803Z STEP record core-internal-finalize start
+2026-12-21T17:24:22.812Z STEP record core-internal-finalize done in 0.0 s
+2026-12-21T17:24:22.936Z ITEM - core-internal-finalize end: merged after 252.8 s
+2026-12-21T17:24:22.944Z ITEM - tar-constructor start (first): Tar.constructor in lib/plugins/tar.js, score 0.6
+2026-12-21T17:24:23.008Z STEP select tar-constructor start
+2026-12-21T17:24:23.011Z STEP select tar-constructor done in 0.0 s
+2026-12-21T17:24:23.059Z STEP investigate tar-constructor start
+2026-12-21T17:24:49.479Z STEP investigate tar-constructor done in 26.4 s
+2026-12-21T17:24:49.521Z STEP verify tar-constructor start
+2026-12-21T17:24:49.525Z STEP verify tar-constructor done in 0.0 s
+2026-12-21T17:24:49.568Z STEP write tar-constructor start
+2026-12-21T17:26:45.254Z HEARTBEAT write tar-constructor alive; 1h57m into the night; in write for 1m56s
+2026-12-21T17:26:47.533Z STEP write tar-constructor done in 118.0 s
+2026-12-21T17:26:47.584Z STEP check tar-constructor start
+2026-12-21T17:26:49.210Z STEP check tar-constructor done in 1.6 s
+2026-12-21T17:26:49.255Z STEP publish tar-constructor start
+2026-12-21T17:27:00.887Z STEP publish tar-constructor done in 11.6 s
+2026-12-21T17:27:00.943Z STEP gate tar-constructor start
+2026-12-21T17:27:21.489Z INFO gate tar-constructor pull request #30 at 9d014474aee8: 2 files, all under test/ or docs/why/
+2026-12-21T17:27:27.233Z INFO gate tar-constructor CI for 9d014474aee8: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:27:27.635Z INFO gate tar-constructor SonarQube for 9d014474aee8: waiting: SonarQube lists no analysis of pull request 30
+2026-12-21T17:28:03.372Z INFO gate tar-constructor CI for 9d014474aee8: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:28:05.621Z INFO gate tar-constructor SonarQube for 9d014474aee8: OK
+2026-12-21T17:28:05.628Z STEP gate tar-constructor done in 64.7 s
+2026-12-21T17:28:05.684Z STEP merge tar-constructor start
+2026-12-21T17:28:19.374Z STEP merge tar-constructor done in 13.7 s
+2026-12-21T17:28:19.443Z STEP record tar-constructor start
+2026-12-21T17:28:19.450Z STEP record tar-constructor done in 0.0 s
+2026-12-21T17:28:19.573Z ITEM - tar-constructor end: merged after 236.6 s
+2026-12-21T17:28:19.581Z ITEM - core-constructor start (first): Archiver.constructor in lib/core.js, score 0
+2026-12-21T17:28:19.645Z STEP select core-constructor start
+2026-12-21T17:28:19.650Z STEP select core-constructor done in 0.0 s
+2026-12-21T17:28:19.700Z STEP investigate core-constructor start
+2026-12-21T17:30:45.256Z HEARTBEAT investigate core-constructor alive; 2h01m into the night; in investigate for 2m26s
+2026-12-21T17:34:45.259Z HEARTBEAT investigate core-constructor alive; 2h05m into the night; in investigate for 6m26s
+2026-12-21T17:35:19.521Z STEP investigate core-constructor done in 419.8 s
+2026-12-21T17:35:19.565Z STEP verify core-constructor start
+2026-12-21T17:35:19.574Z STEP verify core-constructor done in 0.0 s
+2026-12-21T17:35:19.620Z STEP write core-constructor start
+2026-12-21T17:37:32.607Z STEP write core-constructor done in 133.0 s
+2026-12-21T17:37:32.654Z STEP check core-constructor start
+2026-12-21T17:37:37.239Z STEP check core-constructor done in 4.6 s
+2026-12-21T17:37:37.292Z STEP publish core-constructor start
+2026-12-21T17:37:46.045Z STEP publish core-constructor done in 8.8 s
+2026-12-21T17:37:46.110Z STEP gate core-constructor start
+2026-12-21T17:38:03.116Z INFO gate core-constructor pull request #31 at 1fb99eee740c: 2 files, all under test/ or docs/why/
+2026-12-21T17:38:08.812Z INFO gate core-constructor CI for 1fb99eee740c: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T17:38:09.208Z INFO gate core-constructor SonarQube for 1fb99eee740c: waiting: SonarQube lists no analysis of pull request 31
+2026-12-21T17:38:44.995Z INFO gate core-constructor CI for 1fb99eee740c: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T17:38:45.260Z HEARTBEAT gate core-constructor alive; 2h09m into the night; in gate for 0m59s
+2026-12-21T17:38:46.046Z INFO gate core-constructor SonarQube for 1fb99eee740c: OK
+2026-12-21T17:38:46.054Z STEP gate core-constructor done in 59.9 s
+2026-12-21T17:38:46.131Z STEP merge core-constructor start
+2026-12-21T17:39:00.176Z STEP merge core-constructor done in 14.1 s
+2026-12-21T17:39:00.248Z STEP record core-constructor start
+2026-12-21T17:39:00.256Z STEP record core-constructor done in 0.0 s
+2026-12-21T17:39:00.395Z ITEM - core-constructor end: merged after 640.8 s
+2026-12-21T17:39:00.399Z INFO - - the top 30 are done; going on with the next-ranked functions
+2026-12-21T17:39:00.406Z ITEM - core-full-callback start (first): fullCallback in lib/core.js, score 0
+2026-12-21T17:39:00.468Z STEP select core-full-callback start
+2026-12-21T17:39:00.472Z STEP select core-full-callback done in 0.0 s
+2026-12-21T17:39:00.519Z STEP investigate core-full-callback start
+2026-12-21T17:39:16.325Z STEP investigate core-full-callback done in 15.8 s
+2026-12-21T17:39:16.368Z STEP verify core-full-callback start
+2026-12-21T17:39:16.372Z STEP verify core-full-callback done in 0.0 s
+2026-12-21T17:39:16.416Z STEP write core-full-callback start
+2026-12-21T17:41:20.508Z STEP write core-full-callback done in 124.1 s
+2026-12-21T17:41:20.556Z STEP check core-full-callback start
+2026-12-21T17:41:22.086Z STEP check core-full-callback done in 1.5 s
+2026-12-21T17:41:22.130Z STEP publish core-full-callback start
+2026-12-21T17:41:30.958Z STEP publish core-full-callback done in 8.8 s
+2026-12-21T17:41:31.019Z STEP gate core-full-callback start
+2026-12-21T17:41:48.085Z INFO gate core-full-callback pull request #32 at 3f2d0b29519d: 2 files, all under test/ or docs/why/
+2026-12-21T17:41:53.745Z INFO gate core-full-callback CI for 3f2d0b29519d: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T17:41:54.118Z INFO gate core-full-callback SonarQube for 3f2d0b29519d: waiting: SonarQube lists no analysis of pull request 32
+2026-12-21T17:42:45.262Z HEARTBEAT gate core-full-callback alive; 2h13m into the night; in gate for 1m14s
+2026-12-21T17:43:05.927Z INFO gate core-full-callback CI for 3f2d0b29519d: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T17:43:06.937Z INFO gate core-full-callback SonarQube for 3f2d0b29519d: OK
+2026-12-21T17:43:06.943Z STEP gate core-full-callback done in 95.9 s
+2026-12-21T17:43:07.024Z STEP merge core-full-callback start
+2026-12-21T17:43:21.366Z STEP merge core-full-callback done in 14.3 s
+2026-12-21T17:43:21.424Z STEP record core-full-callback start
+2026-12-21T17:43:21.433Z STEP record core-full-callback done in 0.0 s
+2026-12-21T17:43:21.555Z ITEM - core-full-callback end: merged after 261.1 s
+2026-12-21T17:43:21.563Z ITEM - core-glob start (first): Archiver.glob in lib/core.js, score 0
+2026-12-21T17:43:21.626Z STEP select core-glob start
+2026-12-21T17:43:21.631Z STEP select core-glob done in 0.0 s
+2026-12-21T17:43:21.676Z STEP investigate core-glob start
+2026-12-21T17:43:42.187Z STEP investigate core-glob done in 20.5 s
+2026-12-21T17:43:42.232Z STEP verify core-glob start
+2026-12-21T17:43:42.236Z STEP verify core-glob done in 0.0 s
+2026-12-21T17:43:42.280Z STEP write core-glob start
+2026-12-21T17:46:45.264Z HEARTBEAT write core-glob alive; 2h17m into the night; in write for 3m03s
+2026-12-21T17:47:09.527Z STEP write core-glob done in 207.3 s
+2026-12-21T17:47:09.578Z STEP check core-glob start
+2026-12-21T17:47:19.551Z STEP check core-glob done in 10.0 s
+2026-12-21T17:47:19.603Z STEP publish core-glob start
+2026-12-21T17:47:28.419Z STEP publish core-glob done in 8.8 s
+2026-12-21T17:47:28.477Z STEP gate core-glob start
+2026-12-21T17:47:45.599Z INFO gate core-glob pull request #33 at 89ec5254df01: 2 files, all under test/ or docs/why/
+2026-12-21T17:47:51.300Z INFO gate core-glob CI for 89ec5254df01: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:47:51.724Z INFO gate core-glob SonarQube for 89ec5254df01: waiting: SonarQube lists no analysis of pull request 33
+2026-12-21T17:48:27.557Z INFO gate core-glob CI for 89ec5254df01: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T17:48:28.372Z INFO gate core-glob SonarQube for 89ec5254df01: OK
+2026-12-21T17:48:28.377Z STEP gate core-glob done in 59.9 s
+2026-12-21T17:48:28.435Z STEP merge core-glob start
+2026-12-21T17:48:42.276Z STEP merge core-glob done in 13.8 s
+2026-12-21T17:48:42.338Z STEP record core-glob start
+2026-12-21T17:48:42.346Z STEP record core-glob done in 0.0 s
+2026-12-21T17:48:42.462Z ITEM - core-glob end: merged after 320.9 s
+2026-12-21T17:48:42.470Z ITEM - core-internal-abort start (first): Archiver._abort in lib/core.js, score 0
+2026-12-21T17:48:42.531Z STEP select core-internal-abort start
+2026-12-21T17:48:42.535Z STEP select core-internal-abort done in 0.0 s
+2026-12-21T17:48:42.580Z STEP investigate core-internal-abort start
+2026-12-21T17:49:02.731Z STEP investigate core-internal-abort stopped after 20.2 s: The Historian's reply was not a JSON dossier
+2026-12-21T17:49:02.764Z ERROR - core-internal-abort gave up: The Historian's reply was not a JSON dossier
+2026-12-21T17:49:02.776Z ITEM - core-internal-abort end: gave-up (The Historian's reply was not a JSON dossier) after 20.3 s
+2026-12-21T17:49:02.783Z ITEM - core-internal-append start (first): Archiver._append in lib/core.js, score 0
+2026-12-21T17:49:02.843Z STEP select core-internal-append start
+2026-12-21T17:49:02.847Z STEP select core-internal-append done in 0.0 s
+2026-12-21T17:49:02.888Z STEP investigate core-internal-append start
+2026-12-21T17:49:37.253Z STEP investigate core-internal-append done in 34.4 s
+2026-12-21T17:49:37.298Z STEP verify core-internal-append start
+2026-12-21T17:49:37.302Z STEP verify core-internal-append done in 0.0 s
+2026-12-21T17:49:37.350Z STEP write core-internal-append start
+2026-12-21T17:50:45.326Z HEARTBEAT write core-internal-append alive; 2h21m into the night; in write for 1m08s
+2026-12-21T17:52:00.594Z STEP write core-internal-append done in 143.3 s
+2026-12-21T17:52:00.638Z STEP check core-internal-append start
+2026-12-21T17:52:03.417Z STEP check core-internal-append done in 2.8 s
+2026-12-21T17:52:03.512Z STEP publish core-internal-append start
+2026-12-21T17:52:12.426Z STEP publish core-internal-append done in 8.9 s
+2026-12-21T17:52:12.481Z STEP gate core-internal-append start
+2026-12-21T17:52:29.626Z INFO gate core-internal-append pull request #34 at 52ad00e3f245: 2 files, all under test/ or docs/why/
+2026-12-21T17:52:35.264Z INFO gate core-internal-append CI for 52ad00e3f245: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:52:35.649Z INFO gate core-internal-append SonarQube for 52ad00e3f245: waiting: SonarQube lists no analysis of pull request 34
+2026-12-21T17:53:47.523Z INFO gate core-internal-append CI for 52ad00e3f245: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T17:53:48.368Z INFO gate core-internal-append SonarQube for 52ad00e3f245: OK
+2026-12-21T17:53:48.371Z STEP gate core-internal-append done in 95.9 s
+2026-12-21T17:53:48.438Z STEP merge core-internal-append start
+2026-12-21T17:54:02.163Z STEP merge core-internal-append done in 13.7 s
+2026-12-21T17:54:02.230Z STEP record core-internal-append start
+2026-12-21T17:54:02.238Z STEP record core-internal-append done in 0.0 s
+2026-12-21T17:54:02.367Z ITEM - core-internal-append end: merged after 299.6 s
+2026-12-21T17:54:02.375Z ITEM - core-internal-module-pipe start (first): Archiver._modulePipe in lib/core.js, score 0
+2026-12-21T17:54:02.436Z STEP select core-internal-module-pipe start
+2026-12-21T17:54:02.440Z STEP select core-internal-module-pipe done in 0.0 s
+2026-12-21T17:54:02.484Z STEP investigate core-internal-module-pipe start
+2026-12-21T17:54:24.262Z STEP investigate core-internal-module-pipe done in 21.8 s
+2026-12-21T17:54:24.306Z STEP verify core-internal-module-pipe start
+2026-12-21T17:54:24.310Z STEP verify core-internal-module-pipe done in 0.0 s
+2026-12-21T17:54:24.353Z STEP write core-internal-module-pipe start
+2026-12-21T17:54:45.378Z HEARTBEAT write core-internal-module-pipe alive; 2h25m into the night; in write for 0m21s
+2026-12-21T17:55:57.897Z STEP write core-internal-module-pipe done in 93.5 s
+2026-12-21T17:55:57.943Z STEP check core-internal-module-pipe start
+2026-12-21T17:56:01.279Z STEP check core-internal-module-pipe done in 3.3 s
+2026-12-21T17:56:01.328Z STEP publish core-internal-module-pipe start
+2026-12-21T17:56:09.892Z STEP publish core-internal-module-pipe done in 8.6 s
+2026-12-21T17:56:09.943Z STEP gate core-internal-module-pipe start
+2026-12-21T17:56:26.988Z INFO gate core-internal-module-pipe pull request #35 at 2281a5118ea7: 2 files, all under test/ or docs/why/
+2026-12-21T17:56:32.717Z INFO gate core-internal-module-pipe CI for 2281a5118ea7: pending (sonarcloud, build (18.x), build (20.x))
+2026-12-21T17:56:33.076Z INFO gate core-internal-module-pipe SonarQube for 2281a5118ea7: waiting: SonarQube lists no analysis of pull request 35
+2026-12-21T17:57:45.111Z INFO gate core-internal-module-pipe CI for 2281a5118ea7: success (sonarcloud, build (18.x), build (20.x))
+2026-12-21T17:57:46.179Z INFO gate core-internal-module-pipe SonarQube for 2281a5118ea7: OK
+2026-12-21T17:57:46.186Z STEP gate core-internal-module-pipe done in 96.2 s
+2026-12-21T17:57:46.242Z STEP merge core-internal-module-pipe start
+2026-12-21T17:58:00.132Z STEP merge core-internal-module-pipe done in 13.9 s
+2026-12-21T17:58:00.187Z STEP record core-internal-module-pipe start
+2026-12-21T17:58:00.195Z STEP record core-internal-module-pipe done in 0.0 s
+2026-12-21T17:58:00.308Z ITEM - core-internal-module-pipe end: merged after 237.9 s
+2026-12-21T17:58:00.315Z ITEM - core-internal-module-unpipe start (first): Archiver._moduleUnpipe in lib/core.js, score 0
+2026-12-21T17:58:00.379Z STEP select core-internal-module-unpipe start
+2026-12-21T17:58:00.384Z STEP select core-internal-module-unpipe done in 0.0 s
+2026-12-21T17:58:00.430Z STEP investigate core-internal-module-unpipe start
+2026-12-21T17:58:16.443Z STEP investigate core-internal-module-unpipe done in 16.0 s
+2026-12-21T17:58:16.487Z STEP verify core-internal-module-unpipe start
+2026-12-21T17:58:16.492Z STEP verify core-internal-module-unpipe done in 0.0 s
+2026-12-21T17:58:16.534Z STEP write core-internal-module-unpipe start
+2026-12-21T17:58:45.380Z HEARTBEAT write core-internal-module-unpipe alive; 2h29m into the night; in write for 0m29s
+2026-12-21T17:59:25.794Z STEP write core-internal-module-unpipe done in 69.3 s
+2026-12-21T17:59:25.840Z STEP check core-internal-module-unpipe start
+2026-12-21T17:59:27.389Z STEP check core-internal-module-unpipe done in 1.6 s
+2026-12-21T17:59:27.432Z STEP publish core-internal-module-unpipe start
+2026-12-21T17:59:36.156Z STEP publish core-internal-module-unpipe done in 8.7 s
+2026-12-21T17:59:36.216Z STEP gate core-internal-module-unpipe start
+2026-12-21T17:59:53.273Z INFO gate core-internal-module-unpipe pull request #36 at 0eeb45f6ac94: 2 files, all under test/ or docs/why/
+2026-12-21T17:59:58.973Z INFO gate core-internal-module-unpipe CI for 0eeb45f6ac94: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T17:59:59.633Z INFO gate core-internal-module-unpipe SonarQube for 0eeb45f6ac94: waiting: SonarQube lists no analysis of pull request 36
+2026-12-21T18:00:35.344Z INFO gate core-internal-module-unpipe CI for 0eeb45f6ac94: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T18:00:36.196Z INFO gate core-internal-module-unpipe SonarQube for 0eeb45f6ac94: OK
+2026-12-21T18:00:36.200Z STEP gate core-internal-module-unpipe done in 60.0 s
+2026-12-21T18:00:36.261Z STEP merge core-internal-module-unpipe start
+2026-12-21T18:00:49.834Z STEP merge core-internal-module-unpipe done in 13.6 s
+2026-12-21T18:00:49.892Z STEP record core-internal-module-unpipe start
+2026-12-21T18:00:49.900Z STEP record core-internal-module-unpipe done in 0.0 s
+2026-12-21T18:00:50.019Z ITEM - core-internal-module-unpipe end: merged after 169.7 s
+2026-12-21T18:00:50.028Z ITEM - core-internal-shutdown start (first): Archiver._shutdown in lib/core.js, score 0
+2026-12-21T18:00:50.088Z STEP select core-internal-shutdown start
+2026-12-21T18:00:50.093Z STEP select core-internal-shutdown done in 0.0 s
+2026-12-21T18:00:50.140Z STEP investigate core-internal-shutdown start
+2026-12-21T18:01:06.666Z STEP investigate core-internal-shutdown done in 16.5 s
+2026-12-21T18:01:06.708Z STEP verify core-internal-shutdown start
+2026-12-21T18:01:06.712Z STEP verify core-internal-shutdown done in 0.0 s
+2026-12-21T18:01:06.756Z STEP write core-internal-shutdown start
+2026-12-21T18:02:21.789Z STEP write core-internal-shutdown done in 75.0 s
+2026-12-21T18:02:21.838Z STEP check core-internal-shutdown start
+2026-12-21T18:02:22.973Z STEP check core-internal-shutdown done in 1.1 s
+2026-12-21T18:02:23.020Z STEP publish core-internal-shutdown start
+2026-12-21T18:02:31.747Z STEP publish core-internal-shutdown done in 8.7 s
+2026-12-21T18:02:31.801Z STEP gate core-internal-shutdown start
+2026-12-21T18:02:45.382Z HEARTBEAT gate core-internal-shutdown alive; 2h33m into the night; in gate for 0m14s
+2026-12-21T18:02:48.759Z INFO gate core-internal-shutdown pull request #37 at d5e997a94dfd: 2 files, all under test/ or docs/why/
+2026-12-21T18:02:54.467Z INFO gate core-internal-shutdown CI for d5e997a94dfd: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:02:55.080Z INFO gate core-internal-shutdown SonarQube for d5e997a94dfd: waiting: SonarQube lists no analysis of pull request 37
+2026-12-21T18:04:06.862Z INFO gate core-internal-shutdown CI for d5e997a94dfd: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:04:07.767Z INFO gate core-internal-shutdown SonarQube for d5e997a94dfd: OK
+2026-12-21T18:04:07.773Z STEP gate core-internal-shutdown done in 96.0 s
+2026-12-21T18:04:07.839Z STEP merge core-internal-shutdown start
+2026-12-21T18:04:21.571Z STEP merge core-internal-shutdown done in 13.7 s
+2026-12-21T18:04:21.626Z STEP record core-internal-shutdown start
+2026-12-21T18:04:21.634Z STEP record core-internal-shutdown done in 0.0 s
+2026-12-21T18:04:21.755Z ITEM - core-internal-shutdown end: merged after 211.7 s
+2026-12-21T18:04:21.763Z ITEM - core-internal-transform start (first): Archiver._transform in lib/core.js, score 0
+2026-12-21T18:04:21.829Z STEP select core-internal-transform start
+2026-12-21T18:04:21.834Z STEP select core-internal-transform done in 0.0 s
+2026-12-21T18:04:21.884Z STEP investigate core-internal-transform start
+2026-12-21T18:04:37.237Z STEP investigate core-internal-transform stopped after 15.4 s: The Historian's reply was not a JSON dossier
+2026-12-21T18:04:37.272Z ERROR - core-internal-transform gave up: The Historian's reply was not a JSON dossier
+2026-12-21T18:04:37.284Z ITEM - core-internal-transform end: gave-up (The Historian's reply was not a JSON dossier) after 15.5 s
+2026-12-21T18:04:37.292Z ITEM - core-on-glob-end start (first): onGlobEnd in lib/core.js, score 0
+2026-12-21T18:04:37.357Z STEP select core-on-glob-end start
+2026-12-21T18:04:37.361Z STEP select core-on-glob-end done in 0.0 s
+2026-12-21T18:04:37.405Z STEP investigate core-on-glob-end start
+2026-12-21T18:04:52.426Z STEP investigate core-on-glob-end done in 15.0 s
+2026-12-21T18:04:52.473Z STEP verify core-on-glob-end start
+2026-12-21T18:04:52.477Z STEP verify core-on-glob-end done in 0.0 s
+2026-12-21T18:04:52.523Z STEP write core-on-glob-end start
+2026-12-21T18:06:31.251Z STEP write core-on-glob-end done in 98.7 s
+2026-12-21T18:06:31.298Z STEP check core-on-glob-end start
+2026-12-21T18:06:32.513Z STEP check core-on-glob-end done in 1.2 s
+2026-12-21T18:06:32.557Z STEP publish core-on-glob-end start
+2026-12-21T18:06:38.375Z STEP publish core-on-glob-end done in 5.8 s
+2026-12-21T18:06:38.427Z STEP gate core-on-glob-end start
+2026-12-21T18:06:45.384Z HEARTBEAT gate core-on-glob-end alive; 2h37m into the night; in gate for 0m07s
+2026-12-21T18:06:56.018Z INFO gate core-on-glob-end pull request #38 at 0bd9cf9a0ae9: 2 files, all under test/ or docs/why/
+2026-12-21T18:07:01.671Z INFO gate core-on-glob-end CI for 0bd9cf9a0ae9: pending (sonarcloud, build (18.x), build (20.x))
+2026-12-21T18:07:02.040Z INFO gate core-on-glob-end SonarQube for 0bd9cf9a0ae9: waiting: SonarQube lists no analysis of pull request 38
+2026-12-21T18:08:13.957Z INFO gate core-on-glob-end CI for 0bd9cf9a0ae9: success (sonarcloud, build (18.x), build (20.x))
+2026-12-21T18:08:14.837Z INFO gate core-on-glob-end SonarQube for 0bd9cf9a0ae9: OK
+2026-12-21T18:08:14.842Z STEP gate core-on-glob-end done in 96.4 s
+2026-12-21T18:08:14.905Z STEP merge core-on-glob-end start
+2026-12-21T18:08:28.901Z STEP merge core-on-glob-end done in 14.0 s
+2026-12-21T18:08:28.961Z STEP record core-on-glob-end start
+2026-12-21T18:08:28.970Z STEP record core-on-glob-end done in 0.0 s
+2026-12-21T18:08:29.088Z ITEM - core-on-glob-end end: merged after 231.8 s
+2026-12-21T18:08:29.095Z ITEM - core-on-glob-end-2 start (first): onGlobEnd in lib/core.js, score 0
+2026-12-21T18:08:29.161Z STEP select core-on-glob-end-2 start
+2026-12-21T18:08:29.165Z STEP select core-on-glob-end-2 done in 0.0 s
+2026-12-21T18:08:29.213Z STEP investigate core-on-glob-end-2 start
+2026-12-21T18:08:40.116Z STEP investigate core-on-glob-end-2 done in 10.9 s
+2026-12-21T18:08:40.159Z STEP verify core-on-glob-end-2 start
+2026-12-21T18:08:40.163Z STEP verify core-on-glob-end-2 done in 0.0 s
+2026-12-21T18:08:40.204Z STEP write core-on-glob-end-2 start
+2026-12-21T18:10:45.385Z HEARTBEAT write core-on-glob-end-2 alive; 2h41m into the night; in write for 2m05s
+2026-12-21T18:13:09.057Z STEP write core-on-glob-end-2 done in 268.9 s
+2026-12-21T18:13:09.106Z STEP check core-on-glob-end-2 start
+2026-12-21T18:13:14.595Z STEP check core-on-glob-end-2 done in 5.5 s
+2026-12-21T18:13:14.642Z STEP publish core-on-glob-end-2 start
+2026-12-21T18:13:23.706Z STEP publish core-on-glob-end-2 done in 9.1 s
+2026-12-21T18:13:23.759Z STEP gate core-on-glob-end-2 start
+2026-12-21T18:13:41.020Z INFO gate core-on-glob-end-2 pull request #39 at 576cc0a69f6e: 2 files, all under test/ or docs/why/
+2026-12-21T18:13:46.653Z INFO gate core-on-glob-end-2 CI for 576cc0a69f6e: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:13:47.025Z INFO gate core-on-glob-end-2 SonarQube for 576cc0a69f6e: waiting: SonarQube lists no analysis of pull request 39
+2026-12-21T18:14:45.387Z HEARTBEAT gate core-on-glob-end-2 alive; 2h45m into the night; in gate for 1m22s
+2026-12-21T18:14:59.305Z INFO gate core-on-glob-end-2 CI for 576cc0a69f6e: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:15:00.719Z INFO gate core-on-glob-end-2 SonarQube for 576cc0a69f6e: OK
+2026-12-21T18:15:00.724Z STEP gate core-on-glob-end-2 done in 97.0 s
+2026-12-21T18:15:00.787Z STEP merge core-on-glob-end-2 start
+2026-12-21T18:15:14.546Z STEP merge core-on-glob-end-2 done in 13.8 s
+2026-12-21T18:15:14.610Z STEP record core-on-glob-end-2 start
+2026-12-21T18:15:14.619Z STEP record core-on-glob-end-2 done in 0.0 s
+2026-12-21T18:15:14.743Z ITEM - core-on-glob-end-2 end: merged after 405.6 s
+2026-12-21T18:15:14.751Z ITEM - core-on-glob-match-2 start (first): onGlobMatch in lib/core.js, score 0
+2026-12-21T18:15:14.818Z STEP select core-on-glob-match-2 start
+2026-12-21T18:15:14.823Z STEP select core-on-glob-match-2 done in 0.0 s
+2026-12-21T18:15:14.874Z STEP investigate core-on-glob-match-2 start
+2026-12-21T18:15:34.024Z STEP investigate core-on-glob-match-2 stopped after 19.2 s: The Historian's reply was not a JSON dossier
+2026-12-21T18:15:34.057Z ERROR - core-on-glob-match-2 gave up: The Historian's reply was not a JSON dossier
+2026-12-21T18:15:34.068Z ITEM - core-on-glob-match-2 end: gave-up (The Historian's reply was not a JSON dossier) after 19.3 s
+2026-12-21T18:15:34.076Z ITEM - json-append start (first): Json.append in lib/plugins/json.js, score 0
+2026-12-21T18:15:34.140Z STEP select json-append start
+2026-12-21T18:15:34.145Z STEP select json-append done in 0.0 s
+2026-12-21T18:15:34.186Z STEP investigate json-append start
+2026-12-21T18:15:57.276Z STEP investigate json-append done in 23.1 s
+2026-12-21T18:15:57.322Z STEP verify json-append start
+2026-12-21T18:15:57.326Z STEP verify json-append done in 0.0 s
+2026-12-21T18:15:57.373Z STEP write json-append start
+2026-12-21T18:17:06.320Z STEP write json-append done in 69.0 s
+2026-12-21T18:17:06.365Z STEP check json-append start
+2026-12-21T18:17:08.636Z STEP check json-append done in 2.3 s
+2026-12-21T18:17:08.692Z STEP publish json-append start
+2026-12-21T18:17:17.595Z STEP publish json-append done in 8.9 s
+2026-12-21T18:17:17.649Z STEP gate json-append start
+2026-12-21T18:17:34.550Z INFO gate json-append pull request #40 at dc81b8e41e9d: 2 files, all under test/ or docs/why/
+2026-12-21T18:17:40.195Z INFO gate json-append CI for dc81b8e41e9d: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:17:40.654Z INFO gate json-append SonarQube for dc81b8e41e9d: waiting: SonarQube lists no analysis of pull request 40
+2026-12-21T18:18:17.669Z INFO gate json-append SonarQube for dc81b8e41e9d: OK
+2026-12-21T18:18:45.390Z HEARTBEAT gate json-append alive; 2h49m into the night; in gate for 1m28s
+2026-12-21T18:18:53.417Z INFO gate json-append CI for dc81b8e41e9d: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:18:53.421Z STEP gate json-append done in 95.8 s
+2026-12-21T18:18:53.479Z STEP merge json-append start
+2026-12-21T18:19:07.332Z STEP merge json-append done in 13.9 s
+2026-12-21T18:19:07.394Z STEP record json-append start
+2026-12-21T18:19:07.400Z STEP record json-append done in 0.0 s
+2026-12-21T18:19:07.516Z ITEM - json-append end: merged after 213.4 s
+2026-12-21T18:19:07.523Z ITEM - json-constructor start (first): Json.constructor in lib/plugins/json.js, score 0
+2026-12-21T18:19:07.582Z STEP select json-constructor start
+2026-12-21T18:19:07.586Z STEP select json-constructor done in 0.0 s
+2026-12-21T18:19:07.630Z STEP investigate json-constructor start
+2026-12-21T18:19:22.735Z STEP investigate json-constructor done in 15.1 s
+2026-12-21T18:19:22.781Z STEP verify json-constructor start
+2026-12-21T18:19:22.786Z STEP verify json-constructor done in 0.0 s
+2026-12-21T18:19:22.831Z STEP write json-constructor start
+2026-12-21T18:21:13.431Z STEP write json-constructor done in 110.6 s
+2026-12-21T18:21:13.477Z STEP check json-constructor start
+2026-12-21T18:21:14.531Z STEP check json-constructor done in 1.1 s
+2026-12-21T18:21:14.578Z STEP publish json-constructor start
+2026-12-21T18:21:24.644Z STEP publish json-constructor done in 10.1 s
+2026-12-21T18:21:24.699Z STEP gate json-constructor start
+2026-12-21T18:21:41.911Z INFO gate json-constructor pull request #41 at 2083a79c8b90: 2 files, all under test/ or docs/why/
+2026-12-21T18:21:47.684Z INFO gate json-constructor CI for 2083a79c8b90: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T18:21:48.096Z INFO gate json-constructor SonarQube for 2083a79c8b90: waiting: SonarQube lists no analysis of pull request 41
+2026-12-21T18:22:45.391Z HEARTBEAT gate json-constructor alive; 2h53m into the night; in gate for 1m21s
+2026-12-21T18:23:00.027Z INFO gate json-constructor CI for 2083a79c8b90: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T18:23:01.049Z INFO gate json-constructor SonarQube for 2083a79c8b90: OK
+2026-12-21T18:23:01.055Z STEP gate json-constructor done in 96.4 s
+2026-12-21T18:23:01.126Z STEP merge json-constructor start
+2026-12-21T18:23:16.030Z STEP merge json-constructor done in 14.9 s
+2026-12-21T18:23:16.084Z STEP record json-constructor start
+2026-12-21T18:23:16.092Z STEP record json-constructor done in 0.0 s
+2026-12-21T18:23:16.205Z ITEM - json-constructor end: merged after 248.7 s
+2026-12-21T18:23:16.212Z ITEM - json-finalize start (first): Json.finalize in lib/plugins/json.js, score 0
+2026-12-21T18:23:16.279Z STEP select json-finalize start
+2026-12-21T18:23:16.282Z STEP select json-finalize done in 0.0 s
+2026-12-21T18:23:16.330Z STEP investigate json-finalize start
+2026-12-21T18:23:28.945Z STEP investigate json-finalize done in 12.6 s
+2026-12-21T18:23:28.989Z STEP verify json-finalize start
+2026-12-21T18:23:28.993Z STEP verify json-finalize done in 0.0 s
+2026-12-21T18:23:29.039Z STEP write json-finalize start
+2026-12-21T18:24:07.745Z STEP write json-finalize done in 38.7 s
+2026-12-21T18:24:07.791Z STEP check json-finalize start
+2026-12-21T18:24:12.916Z STEP check json-finalize done in 5.1 s
+2026-12-21T18:24:12.964Z STEP publish json-finalize start
+2026-12-21T18:24:19.171Z STEP publish json-finalize done in 6.2 s
+2026-12-21T18:24:19.228Z STEP gate json-finalize start
+2026-12-21T18:24:36.208Z INFO gate json-finalize pull request #42 at b11bed4857e3: 2 files, all under test/ or docs/why/
+2026-12-21T18:24:41.889Z INFO gate json-finalize CI for b11bed4857e3: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:24:42.272Z INFO gate json-finalize SonarQube for b11bed4857e3: waiting: SonarQube lists no analysis of pull request 42
+2026-12-21T18:25:18.004Z INFO gate json-finalize CI for b11bed4857e3: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:25:19.534Z INFO gate json-finalize SonarQube for b11bed4857e3: OK
+2026-12-21T18:25:19.540Z STEP gate json-finalize done in 60.3 s
+2026-12-21T18:25:19.596Z STEP merge json-finalize start
+2026-12-21T18:25:34.078Z STEP merge json-finalize done in 14.5 s
+2026-12-21T18:25:34.139Z STEP record json-finalize start
+2026-12-21T18:25:34.147Z STEP record json-finalize done in 0.0 s
+2026-12-21T18:25:34.271Z ITEM - json-finalize end: merged after 138.1 s
+2026-12-21T18:25:34.279Z ITEM - json-internal-transform start (first): Json._transform in lib/plugins/json.js, score 0
+2026-12-21T18:25:34.350Z STEP select json-internal-transform start
+2026-12-21T18:25:34.354Z STEP select json-internal-transform done in 0.0 s
+2026-12-21T18:25:34.401Z STEP investigate json-internal-transform start
+2026-12-21T18:25:48.771Z STEP investigate json-internal-transform done in 14.4 s
+2026-12-21T18:25:48.817Z STEP verify json-internal-transform start
+2026-12-21T18:25:48.821Z STEP verify json-internal-transform done in 0.0 s
+2026-12-21T18:25:48.869Z STEP write json-internal-transform start
+2026-12-21T18:26:35.721Z STEP write json-internal-transform done in 46.9 s
+2026-12-21T18:26:35.767Z STEP check json-internal-transform start
+2026-12-21T18:26:36.952Z STEP check json-internal-transform done in 1.2 s
+2026-12-21T18:26:37.004Z STEP publish json-internal-transform start
+2026-12-21T18:26:45.393Z HEARTBEAT publish json-internal-transform alive; 2h57m into the night; in publish for 0m08s
+2026-12-21T18:26:45.635Z STEP publish json-internal-transform done in 8.6 s
+2026-12-21T18:26:45.693Z STEP gate json-internal-transform start
+2026-12-21T18:27:03.209Z INFO gate json-internal-transform pull request #43 at 36ab844339e5: 2 files, all under test/ or docs/why/
+2026-12-21T18:27:08.908Z INFO gate json-internal-transform CI for 36ab844339e5: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T18:27:09.289Z INFO gate json-internal-transform SonarQube for 36ab844339e5: waiting: SonarQube lists no analysis of pull request 43
+2026-12-21T18:28:21.308Z INFO gate json-internal-transform CI for 36ab844339e5: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T18:28:22.183Z INFO gate json-internal-transform SonarQube for 36ab844339e5: OK
+2026-12-21T18:28:22.188Z STEP gate json-internal-transform done in 96.5 s
+2026-12-21T18:28:22.246Z STEP merge json-internal-transform start
+2026-12-21T18:28:36.907Z STEP merge json-internal-transform done in 14.7 s
+2026-12-21T18:28:36.970Z STEP record json-internal-transform start
+2026-12-21T18:28:36.979Z STEP record json-internal-transform done in 0.0 s
+2026-12-21T18:28:37.090Z ITEM - json-internal-transform end: merged after 182.8 s
+2026-12-21T18:28:37.099Z ITEM - json-internal-write-stringified start (first): Json._writeStringified in lib/plugins/json.js, score 0
+2026-12-21T18:28:37.175Z STEP select json-internal-write-stringified start
+2026-12-21T18:28:37.179Z STEP select json-internal-write-stringified done in 0.0 s
+2026-12-21T18:28:37.230Z STEP investigate json-internal-write-stringified start
+2026-12-21T18:28:53.504Z STEP investigate json-internal-write-stringified done in 16.3 s
+2026-12-21T18:28:53.543Z STEP verify json-internal-write-stringified start
+2026-12-21T18:28:53.546Z STEP verify json-internal-write-stringified done in 0.0 s
+2026-12-21T18:28:53.589Z STEP write json-internal-write-stringified start
+2026-12-21T18:29:39.789Z STEP write json-internal-write-stringified done in 46.2 s
+2026-12-21T18:29:39.864Z STEP check json-internal-write-stringified start
+2026-12-21T18:29:41.159Z STEP check json-internal-write-stringified done in 1.3 s
+2026-12-21T18:29:41.241Z STEP publish json-internal-write-stringified start
+2026-12-21T18:29:50.047Z STEP publish json-internal-write-stringified done in 8.8 s
+2026-12-21T18:29:50.105Z STEP gate json-internal-write-stringified start
+2026-12-21T18:30:07.061Z INFO gate json-internal-write-stringified pull request #44 at 46ed9760555a: 2 files, all under test/ or docs/why/
+2026-12-21T18:30:12.799Z INFO gate json-internal-write-stringified CI for 46ed9760555a: pending (build (20.x), sonarcloud, build (18.x))
+2026-12-21T18:30:13.164Z INFO gate json-internal-write-stringified SonarQube for 46ed9760555a: waiting: SonarQube lists no analysis of pull request 44
+2026-12-21T18:30:45.396Z HEARTBEAT gate json-internal-write-stringified alive; 3h01m into the night; in gate for 0m55s
+2026-12-21T18:31:25.162Z INFO gate json-internal-write-stringified CI for 46ed9760555a: success (build (20.x), sonarcloud, build (18.x))
+2026-12-21T18:31:26.525Z INFO gate json-internal-write-stringified SonarQube for 46ed9760555a: OK
+2026-12-21T18:31:26.529Z STEP gate json-internal-write-stringified done in 96.4 s
+2026-12-21T18:31:26.598Z STEP merge json-internal-write-stringified start
+2026-12-21T18:31:41.200Z STEP merge json-internal-write-stringified done in 14.6 s
+2026-12-21T18:31:41.260Z STEP record json-internal-write-stringified start
+2026-12-21T18:31:41.269Z STEP record json-internal-write-stringified done in 0.0 s
+2026-12-21T18:31:41.389Z ITEM - json-internal-write-stringified end: merged after 184.3 s
+2026-12-21T18:31:41.397Z ITEM - tar-append start (first): Tar.append in lib/plugins/tar.js, score 0
+2026-12-21T18:31:41.464Z STEP select tar-append start
+2026-12-21T18:31:41.468Z STEP select tar-append done in 0.0 s
+2026-12-21T18:31:41.515Z STEP investigate tar-append start
+2026-12-21T18:32:06.382Z STEP investigate tar-append done in 24.9 s
+2026-12-21T18:32:06.428Z STEP verify tar-append start
+2026-12-21T18:32:06.434Z STEP verify tar-append done in 0.0 s
+2026-12-21T18:32:06.478Z STEP write tar-append start
+2026-12-21T18:33:39.399Z STEP write tar-append done in 92.9 s
+2026-12-21T18:33:39.443Z STEP check tar-append start
+2026-12-21T18:33:41.800Z STEP check tar-append done in 2.4 s
+2026-12-21T18:33:41.845Z STEP publish tar-append start
+2026-12-21T18:33:50.838Z STEP publish tar-append done in 9.0 s
+2026-12-21T18:33:50.899Z STEP gate tar-append start
+2026-12-21T18:34:07.929Z INFO gate tar-append pull request #45 at 084a7bd8a55b: 2 files, all under test/ or docs/why/
+2026-12-21T18:34:13.593Z INFO gate tar-append CI for 084a7bd8a55b: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:34:14.249Z INFO gate tar-append SonarQube for 084a7bd8a55b: waiting: SonarQube lists no analysis of pull request 45
+2026-12-21T18:34:45.398Z HEARTBEAT gate tar-append alive; 3h05m into the night; in gate for 0m55s
+2026-12-21T18:35:26.010Z INFO gate tar-append CI for 084a7bd8a55b: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:35:26.854Z INFO gate tar-append SonarQube for 084a7bd8a55b: OK
+2026-12-21T18:35:26.859Z STEP gate tar-append done in 96.0 s
+2026-12-21T18:35:26.930Z STEP merge tar-append start
+2026-12-21T18:35:40.481Z STEP merge tar-append done in 13.6 s
+2026-12-21T18:35:40.546Z STEP record tar-append start
+2026-12-21T18:35:40.556Z STEP record tar-append done in 0.0 s
+2026-12-21T18:35:40.686Z ITEM - tar-append end: merged after 239.3 s
+2026-12-21T18:35:40.694Z ITEM - tar-finalize start (first): Tar.finalize in lib/plugins/tar.js, score 0
+2026-12-21T18:35:40.759Z STEP select tar-finalize start
+2026-12-21T18:35:40.763Z STEP select tar-finalize done in 0.0 s
+2026-12-21T18:35:40.811Z STEP investigate tar-finalize start
+2026-12-21T18:36:23.860Z STEP investigate tar-finalize done in 43.1 s
+2026-12-21T18:36:23.905Z STEP verify tar-finalize start
+2026-12-21T18:36:23.909Z STEP verify tar-finalize done in 0.0 s
+2026-12-21T18:36:23.953Z STEP write tar-finalize start
+2026-12-21T18:38:33.398Z STEP write tar-finalize done in 129.4 s
+2026-12-21T18:38:33.448Z STEP check tar-finalize start
+2026-12-21T18:38:34.793Z STEP check tar-finalize done in 1.3 s
+2026-12-21T18:38:34.843Z STEP publish tar-finalize start
+2026-12-21T18:38:43.424Z STEP publish tar-finalize done in 8.6 s
+2026-12-21T18:38:43.480Z STEP gate tar-finalize start
+2026-12-21T18:38:45.400Z HEARTBEAT gate tar-finalize alive; 3h09m into the night; in gate for 0m02s
+2026-12-21T18:39:00.636Z INFO gate tar-finalize pull request #46 at 1beff20088b9: 2 files, all under test/ or docs/why/
+2026-12-21T18:39:06.295Z INFO gate tar-finalize CI for 1beff20088b9: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:39:06.671Z INFO gate tar-finalize SonarQube for 1beff20088b9: waiting: SonarQube lists no analysis of pull request 46
+2026-12-21T18:39:42.431Z INFO gate tar-finalize CI for 1beff20088b9: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:39:43.318Z INFO gate tar-finalize SonarQube for 1beff20088b9: OK
+2026-12-21T18:39:43.323Z STEP gate tar-finalize done in 59.8 s
+2026-12-21T18:39:43.383Z STEP merge tar-finalize start
+2026-12-21T18:39:57.130Z STEP merge tar-finalize done in 13.8 s
+2026-12-21T18:39:57.212Z STEP record tar-finalize start
+2026-12-21T18:39:57.219Z STEP record tar-finalize done in 0.0 s
+2026-12-21T18:39:57.336Z ITEM - tar-finalize end: merged after 256.6 s
+2026-12-21T18:39:57.343Z ITEM - tar-on start (first): Tar.on in lib/plugins/tar.js, score 0
+2026-12-21T18:39:57.408Z STEP select tar-on start
+2026-12-21T18:39:57.412Z STEP select tar-on done in 0.0 s
+2026-12-21T18:39:57.459Z STEP investigate tar-on start
+2026-12-21T18:40:14.063Z STEP investigate tar-on done in 16.6 s
+2026-12-21T18:40:14.108Z STEP verify tar-on start
+2026-12-21T18:40:14.112Z STEP verify tar-on done in 0.0 s
+2026-12-21T18:40:14.156Z STEP write tar-on start
+2026-12-21T18:41:40.419Z STEP write tar-on done in 86.3 s
+2026-12-21T18:41:40.468Z STEP check tar-on start
+2026-12-21T18:41:41.730Z STEP check tar-on done in 1.3 s
+2026-12-21T18:41:41.772Z STEP publish tar-on start
+2026-12-21T18:41:47.534Z STEP publish tar-on done in 5.8 s
+2026-12-21T18:41:47.589Z STEP gate tar-on start
+2026-12-21T18:42:04.528Z INFO gate tar-on pull request #47 at fb071c6996fa: 2 files, all under test/ or docs/why/
+2026-12-21T18:42:10.197Z INFO gate tar-on CI for fb071c6996fa: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T18:42:10.796Z INFO gate tar-on SonarQube for fb071c6996fa: waiting: SonarQube lists no analysis of pull request 47
+2026-12-21T18:42:45.403Z HEARTBEAT gate tar-on alive; 3h13m into the night; in gate for 0m58s
+2026-12-21T18:43:22.723Z INFO gate tar-on CI for fb071c6996fa: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T18:43:23.837Z INFO gate tar-on SonarQube for fb071c6996fa: OK
+2026-12-21T18:43:23.842Z STEP gate tar-on done in 96.3 s
+2026-12-21T18:43:23.904Z STEP merge tar-on start
+2026-12-21T18:43:37.502Z STEP merge tar-on done in 13.6 s
+2026-12-21T18:43:37.568Z STEP record tar-on start
+2026-12-21T18:43:37.577Z STEP record tar-on done in 0.0 s
+2026-12-21T18:43:37.732Z ITEM - tar-on end: merged after 220.4 s
+2026-12-21T18:43:37.741Z ITEM - utils-collect-stream start (first): collectStream in lib/utils.js, score 0
+2026-12-21T18:43:37.816Z STEP select utils-collect-stream start
+2026-12-21T18:43:37.827Z STEP select utils-collect-stream done in 0.0 s
+2026-12-21T18:43:37.875Z STEP investigate utils-collect-stream start
+2026-12-21T18:43:56.498Z STEP investigate utils-collect-stream done in 18.6 s
+2026-12-21T18:43:56.542Z STEP verify utils-collect-stream start
+2026-12-21T18:43:56.547Z STEP verify utils-collect-stream done in 0.0 s
+2026-12-21T18:43:56.594Z STEP write utils-collect-stream start
+2026-12-21T18:45:02.470Z STEP write utils-collect-stream done in 65.9 s
+2026-12-21T18:45:02.516Z STEP check utils-collect-stream start
+2026-12-21T18:45:04.020Z STEP check utils-collect-stream done in 1.5 s
+2026-12-21T18:45:04.069Z STEP publish utils-collect-stream start
+2026-12-21T18:45:12.973Z STEP publish utils-collect-stream done in 8.9 s
+2026-12-21T18:45:13.025Z STEP gate utils-collect-stream start
+2026-12-21T18:45:29.975Z INFO gate utils-collect-stream pull request #48 at a47e4251f959: 2 files, all under test/ or docs/why/
+2026-12-21T18:45:35.653Z INFO gate utils-collect-stream CI for a47e4251f959: pending (build (18.x), sonarcloud, build (20.x))
+2026-12-21T18:45:36.024Z INFO gate utils-collect-stream SonarQube for a47e4251f959: waiting: SonarQube lists no analysis of pull request 48
+2026-12-21T18:46:12.837Z INFO gate utils-collect-stream SonarQube for a47e4251f959: OK
+2026-12-21T18:46:45.405Z HEARTBEAT gate utils-collect-stream alive; 3h17m into the night; in gate for 1m32s
+2026-12-21T18:46:48.504Z INFO gate utils-collect-stream CI for a47e4251f959: success (build (18.x), sonarcloud, build (20.x))
+2026-12-21T18:46:48.510Z STEP gate utils-collect-stream done in 95.5 s
+2026-12-21T18:46:48.565Z STEP merge utils-collect-stream start
+2026-12-21T18:47:02.085Z STEP merge utils-collect-stream done in 13.5 s
+2026-12-21T18:47:02.141Z STEP record utils-collect-stream start
+2026-12-21T18:47:02.150Z STEP record utils-collect-stream done in 0.0 s
+2026-12-21T18:47:02.273Z ITEM - utils-collect-stream end: merged after 204.5 s
+2026-12-21T18:47:02.280Z ITEM - utils-normalize-input-source start (first): normalizeInputSource in lib/utils.js, score 0
+2026-12-21T18:47:02.346Z STEP select utils-normalize-input-source start
+2026-12-21T18:47:02.349Z STEP select utils-normalize-input-source done in 0.0 s
+2026-12-21T18:47:02.397Z STEP investigate utils-normalize-input-source start
+2026-12-21T18:47:20.020Z STEP investigate utils-normalize-input-source done in 17.6 s
+2026-12-21T18:47:20.066Z STEP verify utils-normalize-input-source start
+2026-12-21T18:47:20.070Z STEP verify utils-normalize-input-source done in 0.0 s
+2026-12-21T18:47:20.111Z STEP write utils-normalize-input-source start
+2026-12-21T18:49:46.064Z STEP write utils-normalize-input-source done in 146.0 s
+2026-12-21T18:49:46.116Z STEP check utils-normalize-input-source start
+2026-12-21T18:49:47.458Z STEP check utils-normalize-input-source done in 1.3 s
+2026-12-21T18:49:47.512Z STEP publish utils-normalize-input-source start
+2026-12-21T18:49:56.672Z STEP publish utils-normalize-input-source done in 9.2 s
+2026-12-21T18:49:56.727Z STEP gate utils-normalize-input-source start
+2026-12-21T18:50:13.714Z INFO gate utils-normalize-input-source pull request #49 at c6fb5afe0da6: 2 files, all under test/ or docs/why/
+2026-12-21T18:50:19.383Z INFO gate utils-normalize-input-source CI for c6fb5afe0da6: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:50:19.801Z INFO gate utils-normalize-input-source SonarQube for c6fb5afe0da6: waiting: SonarQube lists no analysis of pull request 49
+2026-12-21T18:50:45.409Z HEARTBEAT gate utils-normalize-input-source alive; 3h21m into the night; in gate for 0m49s
+2026-12-21T18:51:31.744Z INFO gate utils-normalize-input-source CI for c6fb5afe0da6: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:51:32.615Z INFO gate utils-normalize-input-source SonarQube for c6fb5afe0da6: OK
+2026-12-21T18:51:32.619Z STEP gate utils-normalize-input-source done in 95.9 s
+2026-12-21T18:51:32.678Z STEP merge utils-normalize-input-source start
+2026-12-21T18:51:46.521Z STEP merge utils-normalize-input-source done in 13.8 s
+2026-12-21T18:51:46.582Z STEP record utils-normalize-input-source start
+2026-12-21T18:51:46.590Z STEP record utils-normalize-input-source done in 0.0 s
+2026-12-21T18:51:46.713Z ITEM - utils-normalize-input-source end: merged after 284.4 s
+2026-12-21T18:51:46.722Z ITEM - utils-sanitize-path start (first): sanitizePath in lib/utils.js, score 0
+2026-12-21T18:51:46.787Z STEP select utils-sanitize-path start
+2026-12-21T18:51:46.791Z STEP select utils-sanitize-path done in 0.0 s
+2026-12-21T18:51:46.838Z STEP investigate utils-sanitize-path start
+2026-12-21T18:52:14.624Z STEP investigate utils-sanitize-path done in 27.8 s
+2026-12-21T18:52:14.667Z STEP verify utils-sanitize-path start
+2026-12-21T18:52:14.671Z STEP verify utils-sanitize-path done in 0.0 s
+2026-12-21T18:52:14.714Z STEP write utils-sanitize-path start
+2026-12-21T18:53:23.944Z STEP write utils-sanitize-path done in 69.2 s
+2026-12-21T18:53:23.990Z STEP check utils-sanitize-path start
+2026-12-21T18:53:25.807Z STEP check utils-sanitize-path done in 1.8 s
+2026-12-21T18:53:25.858Z STEP publish utils-sanitize-path start
+2026-12-21T18:53:34.660Z STEP publish utils-sanitize-path done in 8.8 s
+2026-12-21T18:53:34.716Z STEP gate utils-sanitize-path start
+2026-12-21T18:53:52.032Z INFO gate utils-sanitize-path pull request #50 at b9bcb4add151: 2 files, all under test/ or docs/why/
+2026-12-21T18:53:57.685Z INFO gate utils-sanitize-path CI for b9bcb4add151: pending (sonarcloud, build (18.x), build (20.x))
+2026-12-21T18:53:58.075Z INFO gate utils-sanitize-path SonarQube for b9bcb4add151: waiting: SonarQube lists no analysis of pull request 50
+2026-12-21T18:54:45.413Z HEARTBEAT gate utils-sanitize-path alive; 3h25m into the night; in gate for 1m11s
+2026-12-21T18:55:10.652Z INFO gate utils-sanitize-path CI for b9bcb4add151: success (sonarcloud, build (18.x), build (20.x))
+2026-12-21T18:55:11.528Z INFO gate utils-sanitize-path SonarQube for b9bcb4add151: OK
+2026-12-21T18:55:11.533Z STEP gate utils-sanitize-path done in 96.8 s
+2026-12-21T18:55:11.597Z STEP merge utils-sanitize-path start
+2026-12-21T18:55:25.256Z STEP merge utils-sanitize-path done in 13.7 s
+2026-12-21T18:55:25.322Z STEP record utils-sanitize-path start
+2026-12-21T18:55:25.331Z STEP record utils-sanitize-path done in 0.0 s
+2026-12-21T18:55:25.458Z ITEM - utils-sanitize-path end: merged after 218.7 s
+2026-12-21T18:55:25.466Z ITEM - utils-trailing-slash-it start (first): trailingSlashIt in lib/utils.js, score 0
+2026-12-21T18:55:25.534Z STEP select utils-trailing-slash-it start
+2026-12-21T18:55:25.538Z STEP select utils-trailing-slash-it done in 0.0 s
+2026-12-21T18:55:25.586Z STEP investigate utils-trailing-slash-it start
+2026-12-21T18:55:41.971Z STEP investigate utils-trailing-slash-it done in 16.4 s
+2026-12-21T18:55:42.019Z STEP verify utils-trailing-slash-it start
+2026-12-21T18:55:42.024Z STEP verify utils-trailing-slash-it done in 0.0 s
+2026-12-21T18:55:42.068Z STEP write utils-trailing-slash-it start
+2026-12-21T18:57:51.963Z STEP write utils-trailing-slash-it done in 129.9 s
+2026-12-21T18:57:52.014Z STEP check utils-trailing-slash-it start
+2026-12-21T18:57:53.468Z STEP check utils-trailing-slash-it done in 1.5 s
+2026-12-21T18:57:53.523Z STEP publish utils-trailing-slash-it start
+2026-12-21T18:58:02.335Z STEP publish utils-trailing-slash-it done in 8.8 s
+2026-12-21T18:58:02.394Z STEP gate utils-trailing-slash-it start
+2026-12-21T18:58:19.401Z INFO gate utils-trailing-slash-it pull request #51 at 045bde723bb8: 2 files, all under test/ or docs/why/
+2026-12-21T18:58:25.134Z INFO gate utils-trailing-slash-it CI for 045bde723bb8: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:58:25.501Z INFO gate utils-trailing-slash-it SonarQube for 045bde723bb8: waiting: SonarQube lists no analysis of pull request 51
+2026-12-21T18:58:45.415Z HEARTBEAT gate utils-trailing-slash-it alive; 3h29m into the night; in gate for 0m43s
+2026-12-21T18:59:37.531Z INFO gate utils-trailing-slash-it CI for 045bde723bb8: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T18:59:38.683Z INFO gate utils-trailing-slash-it SonarQube for 045bde723bb8: OK
+2026-12-21T18:59:38.688Z STEP gate utils-trailing-slash-it done in 96.3 s
+2026-12-21T18:59:38.751Z STEP merge utils-trailing-slash-it start
+2026-12-21T18:59:53.346Z STEP merge utils-trailing-slash-it done in 14.6 s
+2026-12-21T18:59:53.412Z STEP record utils-trailing-slash-it start
+2026-12-21T18:59:53.421Z STEP record utils-trailing-slash-it done in 0.0 s
+2026-12-21T18:59:53.541Z ITEM - utils-trailing-slash-it end: merged after 268.1 s
+2026-12-21T18:59:53.549Z ITEM - zip-append start (first): Zip.append in lib/plugins/zip.js, score 0
+2026-12-21T18:59:53.612Z STEP select zip-append start
+2026-12-21T18:59:53.617Z STEP select zip-append done in 0.0 s
+2026-12-21T18:59:53.664Z STEP investigate zip-append start
+2026-12-21T19:00:17.283Z STEP investigate zip-append done in 23.6 s
+2026-12-21T19:00:17.329Z STEP verify zip-append start
+2026-12-21T19:00:17.335Z STEP verify zip-append done in 0.0 s
+2026-12-21T19:00:17.381Z STEP write zip-append start
+2026-12-21T19:01:56.905Z STEP write zip-append done in 99.5 s
+2026-12-21T19:01:56.952Z STEP check zip-append start
+2026-12-21T19:01:58.181Z STEP check zip-append done in 1.2 s
+2026-12-21T19:01:58.231Z STEP publish zip-append start
+2026-12-21T19:02:06.870Z STEP publish zip-append done in 8.6 s
+2026-12-21T19:02:06.928Z STEP gate zip-append start
+2026-12-21T19:02:24.137Z INFO gate zip-append pull request #52 at 058e7f05466f: 2 files, all under test/ or docs/why/
+2026-12-21T19:02:29.814Z INFO gate zip-append CI for 058e7f05466f: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T19:02:30.203Z INFO gate zip-append SonarQube for 058e7f05466f: waiting: SonarQube lists no analysis of pull request 52
+2026-12-21T19:02:45.418Z HEARTBEAT gate zip-append alive; 3h33m into the night; in gate for 0m38s
+2026-12-21T19:03:42.268Z INFO gate zip-append CI for 058e7f05466f: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T19:03:43.391Z INFO gate zip-append SonarQube for 058e7f05466f: OK
+2026-12-21T19:03:43.396Z STEP gate zip-append done in 96.5 s
+2026-12-21T19:03:43.460Z STEP merge zip-append start
+2026-12-21T19:03:57.088Z STEP merge zip-append done in 13.6 s
+2026-12-21T19:03:57.155Z STEP record zip-append start
+2026-12-21T19:03:57.163Z STEP record zip-append done in 0.0 s
+2026-12-21T19:03:57.284Z ITEM - zip-append end: merged after 243.7 s
+2026-12-21T19:03:57.291Z ITEM - zip-constructor start (first): Zip.constructor in lib/plugins/zip.js, score 0
+2026-12-21T19:03:57.357Z STEP select zip-constructor start
+2026-12-21T19:03:57.361Z STEP select zip-constructor done in 0.0 s
+2026-12-21T19:03:57.411Z STEP investigate zip-constructor start
+2026-12-21T19:04:16.444Z STEP investigate zip-constructor done in 19.0 s
+2026-12-21T19:04:16.490Z STEP verify zip-constructor start
+2026-12-21T19:04:16.493Z STEP verify zip-constructor done in 0.0 s
+2026-12-21T19:04:16.537Z STEP write zip-constructor start
+2026-12-21T19:06:00.633Z STEP write zip-constructor done in 104.1 s
+2026-12-21T19:06:00.680Z STEP check zip-constructor start
+2026-12-21T19:06:02.054Z STEP check zip-constructor done in 1.4 s
+2026-12-21T19:06:02.101Z STEP publish zip-constructor start
+2026-12-21T19:06:10.945Z STEP publish zip-constructor done in 8.8 s
+2026-12-21T19:06:11.003Z STEP gate zip-constructor start
+2026-12-21T19:06:28.538Z INFO gate zip-constructor pull request #53 at 8748caf7ddef: 2 files, all under test/ or docs/why/
+2026-12-21T19:06:34.263Z INFO gate zip-constructor CI for 8748caf7ddef: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T19:06:34.750Z INFO gate zip-constructor SonarQube for 8748caf7ddef: waiting: SonarQube lists no analysis of pull request 53
+2026-12-21T19:06:45.420Z HEARTBEAT gate zip-constructor alive; 3h37m into the night; in gate for 0m34s
+2026-12-21T19:07:46.537Z INFO gate zip-constructor CI for 8748caf7ddef: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T19:07:47.538Z INFO gate zip-constructor SonarQube for 8748caf7ddef: OK
+2026-12-21T19:07:47.543Z STEP gate zip-constructor done in 96.5 s
+2026-12-21T19:07:47.603Z STEP merge zip-constructor start
+2026-12-21T19:08:01.725Z STEP merge zip-constructor done in 14.1 s
+2026-12-21T19:08:01.789Z STEP record zip-constructor start
+2026-12-21T19:08:01.797Z STEP record zip-constructor done in 0.0 s
+2026-12-21T19:08:01.908Z ITEM - zip-constructor end: merged after 244.6 s
+2026-12-21T19:08:01.916Z ITEM - zip-finalize start (first): Zip.finalize in lib/plugins/zip.js, score 0
+2026-12-21T19:08:01.973Z STEP select zip-finalize start
+2026-12-21T19:08:01.977Z STEP select zip-finalize done in 0.0 s
+2026-12-21T19:08:02.022Z STEP investigate zip-finalize start
+2026-12-21T19:08:25.500Z STEP investigate zip-finalize done in 23.5 s
+2026-12-21T19:08:25.546Z STEP verify zip-finalize start
+2026-12-21T19:08:25.552Z STEP verify zip-finalize done in 0.0 s
+2026-12-21T19:08:25.593Z STEP write zip-finalize start
+2026-12-21T19:10:17.442Z STEP write zip-finalize done in 111.9 s
+2026-12-21T19:10:17.496Z STEP check zip-finalize start
+2026-12-21T19:10:18.883Z STEP check zip-finalize done in 1.4 s
+2026-12-21T19:10:18.936Z STEP publish zip-finalize start
+2026-12-21T19:10:27.568Z STEP publish zip-finalize done in 8.6 s
+2026-12-21T19:10:27.626Z STEP gate zip-finalize start
+2026-12-21T19:10:44.668Z INFO gate zip-finalize pull request #54 at d7d0b7b32793: 2 files, all under test/ or docs/why/
+2026-12-21T19:10:45.421Z HEARTBEAT gate zip-finalize alive; 3h41m into the night; in gate for 0m18s
+2026-12-21T19:10:50.331Z INFO gate zip-finalize CI for d7d0b7b32793: pending (sonarcloud, build (20.x), build (18.x))
+2026-12-21T19:10:51.017Z INFO gate zip-finalize SonarQube for d7d0b7b32793: waiting: SonarQube lists no analysis of pull request 54
+2026-12-21T19:11:59.978Z INFO gate zip-finalize CI for d7d0b7b32793: success (sonarcloud, build (20.x), build (18.x))
+2026-12-21T19:12:01.397Z INFO gate zip-finalize SonarQube for d7d0b7b32793: OK
+2026-12-21T19:12:01.403Z STEP gate zip-finalize done in 93.8 s
+2026-12-21T19:12:01.467Z STEP merge zip-finalize start
+2026-12-21T19:12:15.046Z STEP merge zip-finalize done in 13.6 s
+2026-12-21T19:12:15.098Z STEP record zip-finalize start
+2026-12-21T19:12:15.106Z STEP record zip-finalize done in 0.0 s
+2026-12-21T19:12:15.207Z ITEM - zip-finalize end: merged after 253.3 s
+2026-12-21T19:12:15.219Z ITEM - zip-on start (first): Zip.on in lib/plugins/zip.js, score 0
+2026-12-21T19:12:15.282Z STEP select zip-on start
+2026-12-21T19:12:15.287Z STEP select zip-on done in 0.0 s
+2026-12-21T19:12:15.333Z STEP investigate zip-on start
+2026-12-21T19:12:32.245Z STEP investigate zip-on done in 16.9 s
+2026-12-21T19:12:32.288Z STEP verify zip-on start
+2026-12-21T19:12:32.292Z STEP verify zip-on done in 0.0 s
+2026-12-21T19:12:32.332Z STEP write zip-on start
+2026-12-21T19:13:20.321Z STEP write zip-on done in 48.0 s
+2026-12-21T19:13:20.368Z STEP check zip-on start
+2026-12-21T19:13:21.626Z STEP check zip-on done in 1.3 s
+2026-12-21T19:13:21.674Z STEP publish zip-on start
+2026-12-21T19:13:30.502Z STEP publish zip-on done in 8.8 s
+2026-12-21T19:13:30.563Z STEP gate zip-on start
+2026-12-21T19:13:47.497Z INFO gate zip-on pull request #55 at 07374f86864c: 2 files, all under test/ or docs/why/
+2026-12-21T19:13:53.230Z INFO gate zip-on CI for 07374f86864c: pending (build (20.x), build (18.x), sonarcloud)
+2026-12-21T19:13:53.913Z INFO gate zip-on SonarQube for 07374f86864c: waiting: SonarQube lists no analysis of pull request 55
+2026-12-21T19:14:45.426Z HEARTBEAT gate zip-on alive; 3h45m into the night; in gate for 1m15s
+2026-12-21T19:15:06.200Z INFO gate zip-on CI for 07374f86864c: success (build (20.x), build (18.x), sonarcloud)
+2026-12-21T19:15:07.358Z INFO gate zip-on SonarQube for 07374f86864c: OK
+2026-12-21T19:15:07.363Z STEP gate zip-on done in 96.8 s
+2026-12-21T19:15:07.426Z STEP merge zip-on start
+2026-12-21T19:15:21.163Z STEP merge zip-on done in 13.7 s
+2026-12-21T19:15:21.229Z STEP record zip-on start
+2026-12-21T19:15:21.239Z STEP record zip-on done in 0.0 s
+2026-12-21T19:15:21.352Z ITEM - zip-on end: merged after 186.1 s
+2026-12-21T19:15:21.360Z ITEM - zip-pipe start (first): Zip.pipe in lib/plugins/zip.js, score 0
+2026-12-21T19:15:21.422Z STEP select zip-pipe start
+2026-12-21T19:15:21.426Z STEP select zip-pipe done in 0.0 s
+2026-12-21T19:15:21.468Z STEP investigate zip-pipe start
+2026-12-21T19:15:37.230Z STEP investigate zip-pipe done in 15.8 s
+2026-12-21T19:15:37.276Z STEP verify zip-pipe start
+2026-12-21T19:15:37.280Z STEP verify zip-pipe done in 0.0 s
+2026-12-21T19:15:37.324Z STEP write zip-pipe start
+2026-12-21T19:17:38.093Z STEP write zip-pipe done in 120.8 s
+2026-12-21T19:17:38.143Z STEP check zip-pipe start
+2026-12-21T19:17:39.219Z STEP check zip-pipe done in 1.1 s
+2026-12-21T19:17:39.267Z STEP publish zip-pipe start
+2026-12-21T19:17:48.214Z STEP publish zip-pipe done in 9.0 s
+2026-12-21T19:17:48.269Z STEP gate zip-pipe start
+2026-12-21T19:18:05.448Z INFO gate zip-pipe pull request #56 at b538982a5083: 2 files, all under test/ or docs/why/
+2026-12-21T19:18:11.160Z INFO gate zip-pipe CI for b538982a5083: pending (build (18.x), build (20.x), sonarcloud)
+2026-12-21T19:18:11.549Z INFO gate zip-pipe SonarQube for b538982a5083: waiting: SonarQube lists no analysis of pull request 56
+2026-12-21T19:18:45.426Z HEARTBEAT gate zip-pipe alive; 3h49m into the night; in gate for 0m57s
+2026-12-21T19:19:23.657Z INFO gate zip-pipe CI for b538982a5083: success (build (18.x), build (20.x), sonarcloud)
+2026-12-21T19:19:24.783Z INFO gate zip-pipe SonarQube for b538982a5083: OK
+2026-12-21T19:19:24.789Z STEP gate zip-pipe done in 96.5 s
+2026-12-21T19:19:24.850Z STEP merge zip-pipe start
+2026-12-21T19:19:38.520Z STEP merge zip-pipe done in 13.7 s
+2026-12-21T19:19:38.579Z STEP record zip-pipe start
+2026-12-21T19:19:38.588Z STEP record zip-pipe done in 0.0 s
+2026-12-21T19:19:38.702Z ITEM - zip-pipe end: merged after 257.3 s
+2026-12-21T19:19:38.709Z ITEM - core-append-retry start (retry-new): Archiver.append in lib/core.js, score 4.5
+2026-12-21T19:19:38.778Z STEP select core-append-retry start
+2026-12-21T19:19:38.783Z STEP select core-append-retry done in 0.0 s
+2026-12-21T19:19:38.832Z STEP investigate core-append-retry start
+2026-12-21T19:20:05.928Z STEP investigate core-append-retry done in 27.1 s
+2026-12-21T19:20:05.974Z STEP verify core-append-retry start
+2026-12-21T19:20:05.978Z STEP verify core-append-retry done in 0.0 s
+2026-12-21T19:20:06.020Z STEP write core-append-retry start
+2026-12-21T19:22:45.429Z HEARTBEAT write core-append-retry alive; 3h53m into the night; in write for 2m39s
+2026-12-21T19:23:02.920Z STEP write core-append-retry done in 176.9 s
+2026-12-21T19:23:02.971Z STEP check core-append-retry start
+2026-12-21T19:23:04.993Z STEP check core-append-retry done in 2.0 s
+2026-12-21T19:23:05.044Z STEP publish core-append-retry start
+2026-12-21T19:23:15.219Z STEP publish core-append-retry done in 10.2 s
+2026-12-21T19:23:15.286Z STEP gate core-append-retry start
+2026-12-21T19:23:32.270Z INFO gate core-append-retry pull request #57 at 5f3062ae5095: 2 files, all under test/ or docs/why/
+2026-12-21T19:23:37.884Z INFO gate core-append-retry CI for 5f3062ae5095: no checks yet
+2026-12-21T19:23:38.277Z INFO gate core-append-retry SonarQube for 5f3062ae5095: waiting: SonarQube lists no analysis of pull request 57
+2026-12-21T19:26:45.431Z HEARTBEAT gate core-append-retry alive; 3h57m into the night; in gate for 3m30s
+2026-12-21T19:30:45.433Z HEARTBEAT gate core-append-retry alive; 4h01m into the night; in gate for 7m30s
+2026-12-21T19:33:42.852Z STEP gate core-append-retry done in 627.6 s
+2026-12-21T19:33:42.922Z STEP merge core-append-retry start
+2026-12-21T19:33:42.927Z STEP merge core-append-retry done in 0.0 s
+2026-12-21T19:33:42.982Z STEP record core-append-retry start
+2026-12-21T19:33:42.990Z STEP record core-append-retry done in 0.0 s
+2026-12-21T19:33:43.086Z ITEM - core-append-retry end: parked (no CI checks appeared for 5f3062ae50954ed7a5e9005bd59d4cb34fad97dc within 10 min; that is not a pass) after 844.4 s
+2026-12-21T19:33:47.330Z MEASURE - - after at 1f63ae9e2639: 358 passing, 0 failing, 0 pending
+2026-12-21T19:33:47.338Z STOP - - night stopped at 2026-12-21T19:33:47.338Z: finished
+2026-12-21T19:33:47.342Z SUMMARY night - shift ended: finished
+2026-12-21T19:33:47.346Z SUMMARY night - items merged 52, parked 1, gave up 5
+2026-12-21T19:33:47.350Z SUMMARY night - kills survived 1, pauses 0
+2026-12-21T19:33:47.354Z SUMMARY night - wall time 4h04m (started 2026-12-21T15:29:23.743Z)
+2026-12-21T19:33:47.357Z SUMMARY night - median time per item 3m52s over 59 items
+2026-12-21T19:33:47.359Z SUMMARY night - item core-append: parked in 2m26s
+2026-12-21T19:33:47.362Z SUMMARY night - item core-symlink: merged in 4m29s
+2026-12-21T19:33:47.366Z SUMMARY night - item core-finalize: merged in 4m08s
+2026-12-21T19:33:47.369Z SUMMARY night - item core-internal-normalize-entry-data: merged in 8m51s
+2026-12-21T19:33:47.372Z SUMMARY night - item core-internal-update-queue-task-with-stats: merged in 5m50s
+2026-12-21T19:33:47.374Z SUMMARY night - item core-file: merged in 3m12s
+2026-12-21T19:33:47.378Z SUMMARY night - item core-directory: merged in 7m04s
+2026-12-21T19:33:47.381Z SUMMARY night - item tar-unpipe: merged in 2m58s
+2026-12-21T19:33:47.385Z SUMMARY night - item core-internal-module-append: gave-up in 0m23s
+2026-12-21T19:33:47.388Z SUMMARY night - item core-internal-on-stat-queue-task: merged in 8m43s
+2026-12-21T19:33:47.391Z SUMMARY night - item utils-dateify: merged in 3m03s
+2026-12-21T19:33:47.393Z SUMMARY night - item core-on-glob-match: merged in 6m36s
+2026-12-21T19:33:47.397Z SUMMARY night - item error-archiver-error: merged in 2m50s
+2026-12-21T19:33:47.401Z SUMMARY night - item core-internal-module-finalize: merged in 3m50s
+2026-12-21T19:33:47.404Z SUMMARY night - item core-internal-on-module-error: merged in 3m34s
+2026-12-21T19:33:47.406Z SUMMARY night - item core-on-glob-error: merged in 5m13s
+2026-12-21T19:33:47.410Z SUMMARY night - item core-on-glob-error-2: merged in 4m37s
+2026-12-21T19:33:47.414Z SUMMARY night - item zip-unpipe: merged in 3m48s
+2026-12-21T19:33:47.418Z SUMMARY night - item core-internal-on-queue-drain: merged in 3m09s
+2026-12-21T19:33:47.420Z SUMMARY night - item json-onend: gave-up in 0m17s
+2026-12-21T19:33:47.423Z SUMMARY night - item tar-pipe: merged in 3m03s
+2026-12-21T19:33:47.426Z SUMMARY night - item core-abort: merged in 3m06s
+2026-12-21T19:33:47.430Z SUMMARY night - item core-internal-on-queue-task: merged in 3m45s
+2026-12-21T19:33:47.433Z SUMMARY night - item core-internal-maybe-finalize: merged in 2m51s
+2026-12-21T19:33:47.437Z SUMMARY night - item core-pointer: merged in 5m31s
+2026-12-21T19:33:47.441Z SUMMARY night - item tar-append-2: merged in 4m06s
+2026-12-21T19:33:47.443Z SUMMARY night - item tar-internal-on-compressor-error: merged in 3m23s
+2026-12-21T19:33:47.447Z SUMMARY night - item core-internal-finalize: merged in 4m13s
+2026-12-21T19:33:47.450Z SUMMARY night - item tar-constructor: merged in 3m57s
+2026-12-21T19:33:47.453Z SUMMARY night - item core-constructor: merged in 10m41s
+2026-12-21T19:33:47.457Z SUMMARY night - item core-full-callback: merged in 4m21s
+2026-12-21T19:33:47.459Z SUMMARY night - item core-glob: merged in 5m21s
+2026-12-21T19:33:47.463Z SUMMARY night - item core-internal-abort: gave-up in 0m20s
+2026-12-21T19:33:47.465Z SUMMARY night - item core-internal-append: merged in 5m00s
+2026-12-21T19:33:47.469Z SUMMARY night - item core-internal-module-pipe: merged in 3m58s
+2026-12-21T19:33:47.471Z SUMMARY night - item core-internal-module-unpipe: merged in 2m50s
+2026-12-21T19:33:47.475Z SUMMARY night - item core-internal-shutdown: merged in 3m32s
+2026-12-21T19:33:47.479Z SUMMARY night - item core-internal-transform: gave-up in 0m16s
+2026-12-21T19:33:47.482Z SUMMARY night - item core-on-glob-end: merged in 3m52s
+2026-12-21T19:33:47.484Z SUMMARY night - item core-on-glob-end-2: merged in 6m46s
+2026-12-21T19:33:47.487Z SUMMARY night - item core-on-glob-match-2: gave-up in 0m19s
+2026-12-21T19:33:47.491Z SUMMARY night - item json-append: merged in 3m33s
+2026-12-21T19:33:47.495Z SUMMARY night - item json-constructor: merged in 4m09s
+2026-12-21T19:33:47.498Z SUMMARY night - item json-finalize: merged in 2m18s
+2026-12-21T19:33:47.502Z SUMMARY night - item json-internal-transform: merged in 3m03s
+2026-12-21T19:33:47.505Z SUMMARY night - item json-internal-write-stringified: merged in 3m04s
+2026-12-21T19:33:47.509Z SUMMARY night - item tar-append: merged in 3m59s
+2026-12-21T19:33:47.512Z SUMMARY night - item tar-finalize: merged in 4m17s
+2026-12-21T19:33:47.515Z SUMMARY night - item tar-on: merged in 3m40s
+2026-12-21T19:33:47.518Z SUMMARY night - item utils-collect-stream: merged in 3m25s
+2026-12-21T19:33:47.522Z SUMMARY night - item utils-normalize-input-source: merged in 4m44s
+2026-12-21T19:33:47.525Z SUMMARY night - item utils-sanitize-path: merged in 3m39s
+2026-12-21T19:33:47.528Z SUMMARY night - item utils-trailing-slash-it: merged in 4m28s
+2026-12-21T19:33:47.532Z SUMMARY night - item zip-append: merged in 4m04s
+2026-12-21T19:33:47.534Z SUMMARY night - item zip-constructor: merged in 4m05s
+2026-12-21T19:33:47.538Z SUMMARY night - item zip-finalize: merged in 4m13s
+2026-12-21T19:33:47.541Z SUMMARY night - item zip-on: merged in 3m06s
+2026-12-21T19:33:47.545Z SUMMARY night - item zip-pipe: merged in 4m17s
+2026-12-21T19:33:47.548Z SUMMARY night - item core-append-retry: parked in 14m04s
+2026-12-21T19:36:29.984Z LETTER letter - letter.md and letter.html written by the template (the checked letter lost core-internal-normalize-entry-data under ## Looks wrong, core-internal-on-stat-queue-task under ## Looks wrong, error-archiver-error under ## Looks wrong, core-internal-on-module-error under ## Looks wrong, core-on-glob-error under ## Looks wrong, core-on-glob-error-2 under ## Looks wrong, zip-unpipe under ## Looks wrong, core-abort under ## Looks wrong, core-internal-on-queue-task under ## Looks wrong, tar-constructor under ## Looks wrong, core-full-callback under ## Looks wrong, core-internal-module-pipe under ## Looks wrong, core-internal-module-unpipe under ## Looks wrong, core-on-glob-end-2 under ## Looks wrong, json-append under ## Looks wrong, tar-finalize under ## Looks wrong, utils-normalize-input-source under ## Looks wrong, utils-trailing-slash-it under ## Looks wrong, zip-on under ## Looks wrong, core-symlink under ## Questions for the main author, core-internal-normalize-entry-data under ## Questions for the main author, core-internal-update-queue-task-with-stats under ## Questions for the main author, core-file under ## Questions for the main author, tar-unpipe under ## Questions for the main author, error-archiver-error under ## Questions for the main author, core-internal-module-finalize under ## Questions for the main author, core-on-glob-error under ## Questions for the main author, core-on-glob-error-2 under ## Questions for the main author, zip-unpipe under ## Questions for the main author, core-internal-on-queue-drain under ## Questions for the main author, tar-pipe under ## Questions for the main author, core-internal-on-queue-task under ## Questions for the main author, core-internal-maybe-finalize under ## Questions for the main author, core-pointer under ## Questions for the main author, tar-append-2 under ## Questions for the main author, tar-internal-on-compressor-error under ## Questions for the main author, tar-constructor under ## Questions for the main author, core-constructor under ## Questions for the main author, core-internal-module-pipe under ## Questions for the main author, core-internal-module-unpipe under ## Questions for the main author, core-internal-shutdown under ## Questions for the main author, core-on-glob-end under ## Questions for the main author, core-on-glob-end-2 under ## Questions for the main author, json-constructor under ## Questions for the main author, json-finalize under ## Questions for the main author, json-internal-transform under ## Questions for the main author, json-internal-write-stringified under ## Questions for the main author, tar-finalize under ## Questions for the main author, tar-on under ## Questions for the main author, utils-collect-stream under ## Questions for the main author, utils-normalize-input-source under ## Questions for the main author, utils-trailing-slash-it under ## Questions for the main author, zip-append under ## Questions for the main author, zip-constructor under ## Questions for the main author, zip-finalize under ## Questions for the main author, zip-on under ## Questions for the main author, zip-pipe under ## Questions for the main author); the checker removed 2 lines: a commit that is not in the facts
